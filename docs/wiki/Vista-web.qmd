@@ -29,6 +29,21 @@ Al hacer clic en una tarjeta (o enfocarla con el teclado y presionar Enter) se a
 - Si la obra no existe (`404`) o el identificador no es válido (`400`), se muestra "Obra no encontrada".
 - Si la API falla o no responde, se muestra un mensaje de error con un botón **Reintentar**.
 
+## Recorrido de disponibilidad física en México
+
+Para preparar la demo, ejecuta [demo-disponibilidad.sql](../../scripts/demo-disponibilidad.sql) en una base local después de que Flyway aplique las migraciones. El script carga cinco fichas de ejemplo y tres observaciones fechadas. Abre el catálogo en el navegador.
+
+| Ficha | Qué se comprueba |
+|---|---|
+| El Principito | La ficha de libro muestra «Sin información confiable de ofertas físicas en México». |
+| Batman: Dark Age | La ficha de cómic muestra la edición recopilatoria y el SKU QDKAG001. El enlace dirige a su ficha de Panini México. |
+| One Piece n.º 2 | La ficha del tankōbon muestra el SKU QMOPI002, Panini México y el 15 de diciembre de 2026. El enlace dirige al tomo n.º 2. |
+| One Piece 3 en 1 n.º 2 | La ficha del recopilatorio muestra «Sin información» y conserva el resto del detalle. |
+
+Para comprobar la carga, ralentiza la red desde las herramientas de desarrollo y abre una ficha. La sección muestra «Cargando disponibilidad…» cuando el detalle ya está visible. Para reproducir un fallo, bloquea solo las solicitudes con ruta `/api/books/*/availability` y vuelve a abrir la ficha del manga. La sección indica que no pudo consultar la disponibilidad. El título, las valoraciones y las recomendaciones siguen visibles.
+
+El 15 de diciembre de 2026 se verificaron las cuatro fichas de la tabla en el navegador con una base H2 de demo. También se comprobó que una respuesta HTTP 503 demorada en el endpoint de disponibilidad muestra primero la carga y luego el mensaje de error. La ficha del tankōbon conservó sus datos y la recomendación del recopilatorio.
+
 ## Búsqueda externa
 
 Además del catálogo local, el backend permite consultar obras directamente en Open Library mediante `GET /api/books/external?title=...`.
@@ -79,7 +94,7 @@ Los datos se insertan en la página con `textContent`, no con `innerHTML`, para 
 - La búsqueda y los filtros se resuelven en el backend (`?q=`, `?format=` y `?status=`, ver [API REST](API-REST)); solo la agrupación se hace en el navegador. Con un catálogo grande hará falta paginación.
 - La búsqueda externa depende actualmente de Open Library y todavía no existe una estrategia general de integración con múltiples fuentes externas.
 - No hay perfil de usuario, registro, inicio de sesión, valoraciones ni recomendaciones personalizadas todavía.
-- La disponibilidad de las obras en México todavía no está integrada al catálogo.
+- La disponibilidad en México refleja observaciones de fichas verificadas manualmente y fechadas. Su cobertura depende de las ediciones comprobadas.
 - La persistencia actual utiliza Hibernate con `spring.jpa.hibernate.ddl-auto=update`; la migración a un esquema administrado mediante Flyway está pendiente.
 ```
 

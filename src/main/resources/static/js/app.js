@@ -733,11 +733,71 @@
         }
     }
 
+    async function loadAvailability(bookId, content) {
+        try {
+            const response = await fetch(`${API_URL}/${encodeURIComponent(bookId)}/availability`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const { status, offers } = await response.json();
+            if (status === 'NO_INFORMATION') {
+                content.textContent = 'Sin información confiable de ofertas físicas en México.';
+                return;
+            }
+
+            const entries = offers.map(offer => {
+                const url = new URL(offer.url);
+                if (url.protocol !== 'https:') {
+                    throw new Error('Enlace de oferta inválido');
+                }
+
+                const date = new Intl.DateTimeFormat('es-MX', {
+                    dateStyle: 'long',
+                    timeZone: 'UTC'
+                }).format(new Date(offer.observedOn));
+                return el('li', { className: 'availability-item' }, [
+                    el('strong', { text: offer.edition }),
+                    el('p', {
+                        className: 'availability-meta',
+                        text: `${offer.editionIdentifier} · ${offer.source} · Consultada el ${date}`
+                    }),
+                    el('a', { text: 'Ver oferta original', attrs: { href: url.href } })
+                ]);
+            });
+
+            content.replaceChildren(
+                el('p', { text: 'Oferta observada. La disponibilidad puede cambiar.' }),
+                el('ul', { className: 'availability-list' }, entries)
+            );
+        } catch {
+            content.textContent = 'No se pudo consultar la disponibilidad en este momento.';
+        } finally {
+            content.setAttribute('aria-busy', 'false');
+        }
+    }
+
     function renderDetail(book) {
         const row = (label, value) => [
             el('dt', { text: label }),
             el('dd', { text: value })
         ];
+
+        const availabilityContent = el('div', {
+            attrs: { 'aria-live': 'polite', 'aria-busy': 'true' },
+            text: 'Cargando disponibilidad...'
+        });
+        const availabilitySection = el('section', {
+            className: 'detail-availability',
+            attrs: { 'aria-labelledby': 'availability-heading' }
+        }, [
+            el('h3', {
+                id: 'availability-heading',
+                className: 'detail-section-title',
+                text: 'Disponibilidad física en México'
+            }),
+            availabilityContent
+        ]);
 
         const ratingsSection = el('section', {
             className: 'detail-ratings',
@@ -802,9 +862,11 @@
                 )
             ]),
 
+            availabilitySection,
             ratingsSection,
             recommendationsSection
         );
+        return availabilityContent;
     }
 
     function renderDetailState(title, message, retryId) {
@@ -832,10 +894,11 @@
 
             const book = await response.json();
 
-            renderDetail(book);
+            const availabilityContent = renderDetail(book);
 
             els.detail.showModal();
 
+            void loadAvailability(book.id, availabilityContent);
             await loadRatings(book.id);
             await loadRecommendations(book.id);
         } catch (error) {
