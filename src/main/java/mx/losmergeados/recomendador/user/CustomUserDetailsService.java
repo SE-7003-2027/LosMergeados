@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+/** Carga los datos de cuenta que Spring Security necesita para autenticar al usuario. */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 

@@ -8,6 +8,7 @@ import mx.losmergeados.recomendador.book.BookRepository;
 import mx.losmergeados.recomendador.user.UserEntity;
 import mx.losmergeados.recomendador.user.UserRepository;
 
+/** Valida y guarda las valoraciones, y entrega las que están asociadas a una obra. */
 @Service
 public class RatingService {
 

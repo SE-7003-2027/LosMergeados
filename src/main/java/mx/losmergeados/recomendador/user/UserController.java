@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/** Gestiona el registro de cuentas y el inicio, consulta y cierre de sesión. */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {

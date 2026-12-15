@@ -28,6 +28,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.losmergeados.recomendador.user.CustomUserDetailsService;
 
+/** Configura el acceso al catálogo, la autenticación por sesión y la protección de las rutas de escritura. */
 @Configuration
 public class SecurityConfig {
 

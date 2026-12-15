@@ -14,6 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import mx.losmergeados.recomendador.book.BookEntity;
 import mx.losmergeados.recomendador.user.UserEntity;
 
+/** Valoración persistida de una obra por un usuario. La base admite una por cada par usuario–obra. */
 @Entity
 @Table(
     name = "ratings",

@@ -3,8 +3,7 @@ package mx.losmergeados.recomendador.book;
 /**
  * Representa una obra del catálogo (libro, cómic o manga).
  *
- * <p>Por ahora es un {@code record} inmutable sin persistencia. Cuando se
- * agregue la base de datos se convertirá en entidad JPA.
+ * <p>Expone los datos públicos de una obra persistida en {@link BookEntity}.
  *
  * @param id     identificador único
  * @param title  título de la obra

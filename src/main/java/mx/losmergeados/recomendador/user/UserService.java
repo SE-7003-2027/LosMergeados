@@ -4,6 +4,7 @@ package mx.losmergeados.recomendador.user;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+/** Registra cuentas y consulta su representación pública a partir del nombre de usuario. */
 @Service
 public class UserService {
 
