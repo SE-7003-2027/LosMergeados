@@ -60,6 +60,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/",
                     "/index.html",
+                    "/explorar.html",
                     "/css/**",
                     "/js/**",
                     "/favicon.ico"
@@ -85,6 +86,8 @@ public class SecurityConfig {
                     "/api/books",
                     "/api/books/**"
                 ).permitAll()
+
+                .requestMatchers(HttpMethod.GET, "/api/explore", "/api/explore/**").permitAll()
 
                 // Consulta pública de valoraciones.
                 .requestMatchers(

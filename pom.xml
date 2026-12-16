@@ -27,6 +27,13 @@
 
     <dependencies>
 
+        <!-- Analiza fichas públicas sin depender de expresiones regulares sobre HTML. -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.18.3</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -96,6 +103,20 @@
         </dependency>
 
     </dependencies>
+
+    <profiles>
+        <!-- H2 solo se distribuye cuando se solicita una demo local. -->
+        <profile>
+            <id>demo</id>
+            <dependencies>
+                <dependency>
+                    <groupId>com.h2database</groupId>
+                    <artifactId>h2</artifactId>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>
