@@ -17,6 +17,7 @@
                 </div>
 
                 <nav class="account-actions" aria-label="Cuenta de usuario">
+                    <a class="btn btn-secondary" href="#explorar">Descubrir lecturas</a>
                     <span id="account-user" hidden></span>
 
                     <button type="button" class="btn btn-secondary" id="login-button">
@@ -34,74 +35,81 @@
             </div>
 
             <p class="lead">
-                Libros, cómics y manga disponibles en México. Explora el catálogo
-                y organízalo por autor, género o estatus de publicación.
+                Busca libros, cómics y manga, revisa sus ediciones y encuentra
+                dónde conseguirlos en México.
             </p>
         </div>
     </header>
 
     <main class="container">
-        <section class="toolbar" aria-label="Filtros del catálogo">
-            <label class="field field-search">
-                <span class="field-label">Buscar</span>
-                <input id="search" type="search" placeholder="Título, autor o género…" autocomplete="off">
-            </label>
-
-            <div class="field">
-                <span class="field-label" id="format-label">Formato</span>
-                <div class="chips" id="format-chips" role="group" aria-labelledby="format-label"></div>
-            </div>
-
-            <label class="field">
-                <span class="field-label">Estatus</span>
-                <select id="status"></select>
-            </label>
-
-            <label class="field">
-                <span class="field-label">Agrupar por</span>
-                <select id="group-by">
-                    <option value="genre">Género</option>
-                    <option value="author">Autor</option>
-                    <option value="status">Estatus de publicación</option>
-                    <option value="none">Sin agrupar</option>
-                </select>
-            </label>
-        </section>
-
-            <p class="summary" id="summary" role="status" aria-live="polite"></p>
-
-            <section class="external-search" aria-labelledby="external-heading">
+            <section id="explorar" class="external-search discovery" aria-labelledby="external-heading">
             <div class="external-search-header">
                 <div>
                     <h2 id="external-heading">Descubrir nuevas lecturas</h2>
-                    <p>Busca libros, cómics y manga en Open Library para agregarlos a tu catálogo.</p>
+                    <p>Encuentra obras aunque todavía no estén en el catálogo. Abre sus ediciones y consulta dónde conseguirlas.</p>
                 </div>
             </div>
 
-            <form id="external-search-form" class="external-search-form">
+            <form id="search-form" class="external-search-form">
                 <label class="field field-search">
-                    <span class="field-label">Buscar en Open Library</span>
+                    <span class="field-label">Título, autor o tema</span>
                     <input
-                        id="external-title"
+                        id="query"
                         type="search"
                         placeholder="Ej. The Hobbit, Berserk, Watchmen…"
                         autocomplete="off"
-                        required
+                        maxlength="200"
                     >
                 </label>
 
-                <button class="btn" id="external-search-button" type="submit">
+                <label class="field">
+                    <span class="field-label">Tipo de lectura</span>
+                    <select id="type">
+                        <option value="ALL">Todas las lecturas</option>
+                        <option value="BOOK">Libros</option>
+                        <option value="COMIC">Cómics</option>
+                        <option value="MANGA">Manga</option>
+                    </select>
+                </label>
+                <button class="btn" type="submit">
                     Buscar obras
                 </button>
             </form>
 
-            <p id="external-search-status" class="external-status"
+            <p id="search-status" class="external-status"
                role="status" aria-live="polite"></p>
 
-            <div id="external-results" class="external-results"
+            <div id="results" class="external-results"
                  aria-busy="false"></div>
+            <div class="discovery-pagination">
+                <button id="prev" class="btn btn-secondary" type="button" disabled>← Anterior</button>
+                <span id="page-label">Página 1</span>
+                <button id="next" class="btn btn-secondary" type="button" disabled>Siguiente →</button>
+            </div>
         </section>
 
+        <section class="external-search discovery" aria-labelledby="rec-heading">
+            <div class="external-search-header discovery-heading">
+                <h2 id="rec-heading">Para descubrir</h2>
+                <button id="refresh-recs" class="btn btn-secondary" type="button">Actualizar sugerencias</button>
+            </div>
+            <p id="rec-status" class="external-status" role="status" aria-live="polite"></p>
+            <div id="recommendations" class="external-results" aria-busy="true"></div>
+        </section>
+
+        <section id="history-section" class="external-search discovery" hidden aria-labelledby="history-heading">
+            <div class="external-search-header discovery-heading">
+                <h2 id="history-heading">Historial de búsquedas</h2>
+                <button id="clear-history" class="btn btn-secondary" type="button">Borrar mi historial</button>
+            </div>
+            <label class="discovery-preference"><input id="history-enabled" type="checkbox"> Usar y guardar mis búsquedas para personalizar las sugerencias</label>
+            <p id="history-status" class="external-status" role="status" aria-live="polite"></p>
+            <ul id="history-list" class="discovery-history"></ul>
+            <button id="history-more" class="btn btn-secondary" type="button" hidden>Ver búsquedas anteriores</button>
+        </section>
+
+        <h2 class="group-title discovery-catalog-title">Mi catálogo</h2>
+        <p class="summary" id="summary" role="status" aria-live="polite"></p>
         <div id="content" aria-busy="true"></div>
     </main>
 
@@ -111,6 +119,14 @@
             <button type="button" class="detail-close" id="detail-close" aria-label="Cerrar detalle">×</button>
         </div>
         <div id="detail-body" aria-live="polite"></div>
+    </dialog>
+
+    <dialog id="explore-detail" class="detail discovery" aria-labelledby="explore-detail-title">
+        <div class="detail-header">
+            <span class="field-label">Ediciones y tiendas</span>
+            <button id="explore-detail-close" class="detail-close" type="button" aria-label="Cerrar ediciones">×</button>
+        </div>
+        <div id="explore-detail-body" aria-live="polite"></div>
     </dialog>
 
     <dialog id="auth-dialog" class="detail" aria-labelledby="auth-heading">
@@ -211,5 +227,6 @@
     </footer>
 
     <script src="js/app.js"></script>
+    <script src="js/discovery.js"></script>
 </body>
 </html>
