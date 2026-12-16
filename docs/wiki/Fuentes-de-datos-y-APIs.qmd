@@ -3,7 +3,7 @@ title: "Fuentes de datos y APIs"
 ---
 
 
-**Estado:** Implementación inicial de Open Library completada; evaluación de fuentes adicionales pendiente
+**Estado:** Open Library integrado para obras, ediciones e ISBN. La entrega local incluye consultas comerciales para El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini, pendiente de revisión y validación en ejecución. Los datos por sucursal solo se presentan cuando la tienda los publica; Liverpool y Gandhi pueden requerir selección de tienda, Sanborns requiere confirmar la sucursal de recogida, Porrúa se limita a su oferta en línea y Panini a su propia tienda en línea. Consulta [Explorar](Exploracion-y-busquedas#tiendas-y-cobertura). Las observaciones manuales anteriores no se presentan como inventario actual.
 
 
 ## 1. Pregunta

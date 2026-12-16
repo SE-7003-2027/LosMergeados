@@ -1,0 +1,111 @@
+---
+title: "Explorar: búsqueda, ediciones, tiendas e intereses"
+---
+
+# Recorrido
+
+La búsqueda ampliada, las recomendaciones y el historial se integran en `index.html`, con el encabezado, las tarjetas y los formularios de cuenta originales. Hay un único buscador con el filtro «Tipo de lectura», aplicado a los resultados locales y externos. Se retiraron los controles globales de estatus y agrupación que solo afectaban al catálogo local. `app.js` gestiona el catálogo y la sesión; `discovery.js` añade las funciones nuevas y recibe los cambios de cuenta. `/explorar.html` redirige a esta misma sección. La búsqueda se envía con «Buscar obras» o Enter; las fichas locales incluyen «Buscar ediciones y tiendas». El resumen del catálogo guardado aparece dentro de esa sección y no se mezcla con el conteo de resultados de búsqueda.
+
+En la sección `/#explorar` de la interfaz original se consulta el catálogo local y Open Library sin exigir una importación manual. Las obras externas se conservan en `discovery_cache` por su clave Open Library. No se les asignan estatus de publicación ni formatos físicos inventados para satisfacer el esquema del catálogo anterior.
+
+```mermaid
+flowchart LR
+  A[Buscar título, autor o tema] --> B[Catálogo local y Open Library]
+  B --> C[Obra con identidad estable]
+  C --> D[Ediciones y sus ISBN]
+  D --> E[Consulta paralela en seis tiendas]
+  E --> F[Fichas por ISBN y estado informado]
+  A --> G[Historial privado de la cuenta]
+  C --> G
+  G --> H[Intereses con peso temporal]
+  H --> I[Candidatos por autor o consulta]
+  I --> J[Recomendaciones y descubrimiento]
+```
+
+Una búsqueda enviada y la apertura explícita de una obra son eventos diferentes. Mostrar una tarjeta, paginar o recargar la pantalla no equivale a una preferencia. Una consulta ambigua no atribuye al usuario todos los títulos encontrados.
+
+# API
+
+| Método | Ruta | Acceso y comportamiento |
+|---|---|---|
+| GET | `/api/explore?q=principito&type=ALL&page=1` | Público; combina resultados locales y externos. `type`: ALL, BOOK, COMIC o MANGA. |
+| GET | `/api/explore/works/OL123W` | Obra ya descubierta y persistida. Las obras locales usan `local:123`. |
+| GET | `/api/explore/works/OL123W/editions?page=1` | Ediciones paginadas, cada una con sus ISBN válidos, editorial, idioma y formato informado. |
+| GET | `/api/explore/works/OL123W/offers?isbn=9780156012195` | Consulta El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini. Devuelve `stores[]` con estado independiente. Sin ISBN busca candidatos por título. |
+| GET | `/api/explore/recommendations` | Personal para sesión autenticada con señales útiles; general para visitante o sin señales. |
+| GET | `/api/me/recommendations` | Mismo cálculo; requiere sesión. |
+| GET | `/api/me/history?page=1` | Historial de la cuenta de la sesión; veinte eventos por página. |
+| POST | `/api/me/history` | Evento `{eventKey, query, workId}`; `workId` es nulo para una consulta y referencia una obra descubierta para una selección. |
+| DELETE | `/api/me/history` | Borra las señales de la cuenta. |
+| PUT | `/api/me/history/preference` | `{enabled:false}` desactiva el registro y el uso del historial. |
+
+Las escrituras requieren autenticación y el token CSRF existente. El propietario siempre procede de `Authentication`; un parámetro `username` no cambia la cuenta consultada. Las operaciones públicas de lectura no registran historial por su cuenta. Las respuestas nunca incluyen contraseñas.
+
+# Obras, ediciones y coincidencias
+
+La búsqueda usa la [API de Open Library](https://openlibrary.org/dev/docs/api/search) con campos acotados, idioma preferido español y doce resultados externos por página. Se solicitan hasta veinte ediciones por página desde `/works/{id}/editions.json`. Se conserva la distinción [obra/edición](https://openlibrary.org/dev/docs/api/books).
+
+El ISBN se valida mediante su dígito de control; un ISBN-10 válido se convierte al ISBN-13 equivalente. ISBN distintos no equivalentes siguen siendo ediciones distintas. Un SKU comercial no se trata como ISBN. El formato BOOK/COMIC/MANGA es el tipo de contenido, mientras que Hardcover, Paperback o ebook corresponden al formato de una edición. Cuando la fuente no aporta evidencia se muestra «por confirmar».
+
+La fuente inicial permite consultar también cómics y manga mediante sus materias, pero no garantiza cobertura completa ni datos de cada tomo. Open Library puede devolver títulos traducidos o registros incompletos. Los filtros por tipo dependen de sus materias; una clasificación no comprobable queda como UNKNOWN. La incorporación de AniList u otra API es un adaptador posterior, no una integración declarada como operativa en esta entrega.
+
+# Tiendas y cobertura
+
+La ruta devuelve una respuesta `StoreSearch` con seis resultados independientes: El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini. Cada cadena conserva sus propias fichas, avisos, fecha de consulta y estado; una fuente que falla no oculta a las demás. El ISBN se compara con el de la ficha cuando la tienda lo publica. Una búsqueda por título sin ISBN sigue siendo candidata y se marca `EDITION_UNCONFIRMED`.
+
+El Péndulo publica datos por sucursal. Gandhi y Liverpool requieren elegir un estado o una tienda en sus propios sitios para confirmar existencia física; aquí solo se reporta lo que su catálogo público expone y el enlace abre la ficha oficial. Sanborns puede ofrecer recogida, pero la sucursal se debe elegir y confirmar en Sanborns. Porrúa publica su catálogo en línea, sin existencias por sucursal en la ficha consultada. Panini reporta la tienda en línea; su resultado no afirma existencias en puntos de venta físicos.
+
+La existencia en línea se diferencia de recogida y de existencias de sucursal. Un botón de compra o la mera presencia de una ficha no demuestra inventario. Estados disponibles: `ONLINE_IN_STOCK`, `ONLINE_OUT_OF_STOCK`, `PICKUP_AVAILABLE`, `PREORDER` y `UNCONFIRMED`; cada sucursal de El Péndulo tiene su propio `IN_STOCK`, `OUT_OF_STOCK` o `UNCONFIRMED`.
+
+Si una tienda cambia su HTML, restringe el acceso o no publica el dato, el resultado queda sin confirmar o como fuente no disponible; no se salta la restricción. La implementación consulta páginas públicas, no una base privada ni una integración comercial oficial. Las tiendas pueden cambiar existencias o precios en cualquier momento.
+
+La fecha de cada copia guardada se conserva. `SOURCE_UNAVAILABLE` no significa agotado y `STALE` no significa inventario actual. Las observaciones manuales de `/api/books/{id}/availability` se mantienen como evidencia histórica; `/api/explore/works/{id}/offers` consulta automáticamente las seis tiendas. Verificar el acceso y las condiciones aplicables antes de un despliegue público; la demo local no constituye un acuerdo con las tiendas.
+
+# Recomendaciones
+
+El recomendador anterior por ficha se mantiene en `/api/books/{id}/recommendations`. El flujo personal calcula un perfil a partir de hasta 200 eventos de los últimos 90 días:
+
+- Peso temporal: `0.5^(edadEnDías/30)`.
+- Seleccionar una obra aporta 5 al autor y 2 a cada uno de sus primeros seis temas válidos.
+- Una consulta sin selección aporta hasta 1 si coincide textualmente con título, autor o temas del candidato.
+- Se considera como máximo una señal por combinación de consulta, obra y día. Los acumulados por característica se limitan a 15 por autor, 6 por tema y 3 por consulta.
+- Se generan candidatos generales y hasta dos consultas adicionales por autor seleccionado o consulta reciente. Nunca se descarga el catálogo completo por petición.
+- Se excluyen las obras seleccionadas; se admiten como máximo dos candidatos de un mismo primer autor. Se reservan hasta tres de doce lugares a candidatos sin coincidencia para descubrir lecturas distintas, si hay suficientes candidatos.
+
+Los motivos proceden de señales reales. Sin puntuaciones útiles se devuelve modo GENERAL. Borrar el historial o desactivar su uso cambia el siguiente cálculo inmediatamente; no hay un perfil personal almacenado en una caché compartida. Los visitantes no reciben un historial persistente.
+
+# Persistencia y configuración
+
+La migración V5 agrega `discovery_cache`, `search_history` y `search_preferences`. No sustituye ni elimina las tablas anteriores. La caché de candidatos es compartida; los eventos y preferencias están asociados a una cuenta. Los eventos usan una clave por acción para deduplicar reintentos. La retención se aplica al leer o escribir el historial.
+
+| Propiedad | Valor predeterminado |
+|---|---|
+| `discovery.catalog-ttl-hours` | 6 |
+| `discovery.offers-ttl-minutes` | 15 |
+| `discovery.history-days` | 90 |
+| `discovery.history-max-events` | 200 |
+| `discovery.http-timeout-seconds` | 10 |
+
+Las peticiones externas se espacian al menos un segundo, no siguen redirecciones y limitan cada respuesta a 3 MB. Las rutas remotas se construyen en adaptadores seleccionados, sin permitir URLs proporcionadas por el usuario. Una petición puede necesitar varias consultas externas; los datos bibliográficos, recomendaciones y ofertas se cargan por separado en la interfaz. La primera consulta externa puede exceder el objetivo de tres segundos del catálogo local; se debe medir por separado antes de afirmar ese objetivo para todas las fuentes.
+
+# Demo local
+
+Con Java 21:
+
+```powershell
+.\scripts\demo-explorar.ps1
+```
+
+Abrir `http://localhost:8099/#explorar`. El perfil `demo` usa H2 en `target/demo-explorar` con V1–V5, separado de Neon. No precarga ofertas ficticias ni exige credenciales externas. Crear una cuenta desde la pantalla para comprobar la personalización.
+
+El lanzador empaqueta con el perfil Maven `demo`, que incorpora H2 solo para esta ejecución. En Windows usa `Windows-ROOT` para confiar en las raíces del sistema, sin desactivar la validación TLS. El proceso se detiene con Ctrl+C; el archivo local permite retomar los datos al iniciarlo de nuevo.
+
+1. Buscar un título como El Principito, abrir la obra y revisar sus ediciones.
+2. Consultar un ISBN o buscar fichas de tienda por título; comprobar la indicación de coincidencia antes de interpretar existencias.
+3. Para verificar una edición concreta de la tienda piloto puede buscarse Mafalda y consultar el ISBN `9786073857444`, sujeto a los datos publicados cuando se consulte.
+4. Iniciar sesión, buscar y abrir varias obras del mismo autor o tema; regresar a las sugerencias y revisar los motivos.
+5. Borrar el historial o desactivarlo y comprobar el retorno a exploración general.
+
+La suite `DiscoveryFlowTest` comprueba el recorrido con respuestas controladas, migraciones, caché, errores y separación entre cuentas. `BibliographicRulesTest` verifica ISBN, indicadores de sucursal y puntuación. Las consultas reales de demo deben registrarse con fecha; las pruebas no garantizan inventario permanente.
+
+Los resultados de la suite y el recorrido real del 16 de diciembre están en [Validación local de Explorar](Validacion-explorar).

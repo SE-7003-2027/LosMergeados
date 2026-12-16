@@ -8,14 +8,17 @@ La interfaz consume la API REST del backend y permite explorar las obras almacen
 
 ## Qué se puede hacer
 
+La sección `/#explorar`, integrada en la interfaz original, permite buscar obras externas sin importarlas al catálogo, revisar ediciones, consultar seis comercios, recibir sugerencias por búsquedas y administrar el historial privado. El [recorrido y la demo local](Exploracion-y-busquedas#demo-local) explican cómo probarla. Está implementada localmente en Develop, pendiente de revisión e integración.
+
 | Control | Función |
 |---|---|
-| **Buscar** | Busca por título, autor o género en el backend (`GET /api/books?q=`). Ignora mayúsculas y acentos y espera 250 ms después del último teclazo antes de consultar |
-| **Formato** | Muestra todos, o solo libros, cómics o manga |
-| **Estatus** | Filtra por estatus de publicación |
-| **Agrupar por** | Organiza las tarjetas por género (por defecto), autor, estatus, o sin agrupar |
+| **Título, autor o tema** | Busca en el catálogo externo y en el catálogo guardado |
+| **Tipo de lectura** | Limita los resultados de Descubrir a libros, cómics o manga |
+| **Ediciones y tiendas** | Compara ISBN y muestra por separado la señal de cada comercio |
+| **Recomendaciones** | Sugiere obras generales o relacionadas con las búsquedas guardadas de la cuenta |
+| **Mi historial** | Permite revisar, borrar o desactivar el uso de las búsquedas para personalizar |
 
-La búsqueda y los filtros se realizan sobre el catálogo persistido en PostgreSQL. La agrupación de los resultados se realiza en el navegador.
+La búsqueda de obras usa Open Library además de las coincidencias guardadas. La consulta de comercios abre las tiendas configuradas por ISBN o título y señala cuándo hace falta elegir una sucursal en el sitio original. Los controles superiores que afectaban solo al catálogo local se retiraron para evitar confundirlos con la búsqueda externa.
 
 Cada tarjeta muestra título, autor, género y dos etiquetas de color: formato y estatus. El borde superior de la tarjeta también cambia según el formato.
 

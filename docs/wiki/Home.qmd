@@ -12,7 +12,7 @@ El proyecto busca desarrollar un sistema de recomendación de libros, cómics y 
 
 Actualmente, el sistema permite explorar un catálogo persistido y buscar obras tanto en el catálogo local como en Open Library. Las obras se pueden consultar y organizar por **autor**, **género**, **formato** y **estatus de publicación** (en publicación, finalizado, en pausa, cancelado).
 
-Las funcionalidades de usuarios, valoraciones y recomendaciones personalizadas forman parte del desarrollo futuro.
+El desarrollo local de la nueva entrega incorpora [Explorar](Exploracion-y-busquedas): búsqueda externa sin alta manual, ediciones por ISBN, consultas a seis tiendas y recomendaciones basadas en búsquedas de cada cuenta. Esta entrega está pendiente de revisión e integración; usuarios y valoraciones ya forman parte de la aplicación anterior.
 
 ## Objetivo
 

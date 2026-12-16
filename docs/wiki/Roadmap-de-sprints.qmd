@@ -4,6 +4,8 @@ title: "Roadmap de sprints"
 
 El proyecto se desarrolla en **6 sprints**. Los primeros se trabajaron en dos equipos por separado (Git-Wreckers y Equipo 7); a partir de la unión, el trabajo continúa como LosMergeados.
 
+**Entrega local de Explorar, diciembre de 2026:** plan #42; búsqueda #34, ediciones #35, historial #36, candidatos #37, personalización #38, consulta de seis tiendas #39, interfaz #40 y verificación #41. Implementación local sobre Develop, pendiente de demo con el usuario, revisión y push autorizado. La consulta de tiendas extiende #31 y su presentación extiende #32. El [recorrido técnico](Exploracion-y-busquedas) reúne API, datos y límites; la creación de issues no se considera cierre del trabajo.
+
 | Etapa | Enfoque | Estado |
 |---|---|---|
 | Sprint 1 | README, guías de colaboración, PRD inicial | ✅ Completado (en los equipos de origen) |

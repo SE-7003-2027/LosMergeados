@@ -33,6 +33,14 @@ El detalle está en la página de la wiki [Decisión de unificación](docs/wiki/
 
 ## Estado del proyecto
 
+La nueva entrega local incluye **Explorar**: búsqueda externa sin importación manual, ediciones por ISBN, consultas comerciales en El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini, y recomendaciones por historial de búsquedas. Algunas cadenas solo informan su tienda en línea o requieren elegir sucursal en su propia página. Pendiente de revisión e integración. Para probarla con una base local aislada:
+
+```powershell
+.\scripts\demo-explorar.ps1
+```
+
+Abrir <http://localhost:8099/#explorar>. El [recorrido de uso y documentación técnica](docs/wiki/Exploracion-y-busquedas.qmd) describe el alcance, las rutas y las limitaciones. Los apartados anteriores sobre personalización futura describen la versión previa; el uso de valoraciones para personalizar sigue pendiente.
+
 El proyecto cuenta actualmente con:
 
 - ✅ Aplicación Spring Boot 3 con Java 21.

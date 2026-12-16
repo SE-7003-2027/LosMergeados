@@ -8,6 +8,8 @@ La documentación interactiva, generada automáticamente con OpenAPI, está disp
 
 ## Endpoints
 
+La nueva entrega local agrega `/api/explore`, obras y ediciones externas, ofertas separadas por tienda (El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini), `/api/me/history` y recomendaciones personales. Las rutas, ejemplos, estados de error y autenticación están en [Explorar: API y datos](Exploracion-y-busquedas#api). La descripción histórica del recomendador por ficha que sigue a continuación corresponde a `/api/books/{id}/recommendations`, que conserva su comportamiento.
+
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/books` | Lista y busca obras del catálogo local, con filtros opcionales `format`, `status` y `q` |

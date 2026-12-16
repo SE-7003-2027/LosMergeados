@@ -4,6 +4,8 @@ title: "Arquitectura"
 
 ## 1. Objetivo
 
+La entrega local de Explorar añade el paquete `discovery`: controlador, descubrimiento bibliográfico, caché persistente, historial por cuenta, personalización y adaptadores comerciales para El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini. Reutiliza Spring Security, PostgreSQL y Flyway y sirve HTML/JS desde la misma aplicación. El [flujo y los límites de las fuentes](Exploracion-y-busquedas) documentan esta extensión; no sustituye los endpoints del catálogo anterior. Pendiente de revisión e integración.
+
 El objetivo de este documento es describir la arquitectura actual del sistema de exploración y recomendación de libros, cómics y manga disponibles en México.
 
 La arquitectura busca separar las diferentes partes del sistema para facilitar el desarrollo, mantenimiento y futuras modificaciones del proyecto.
