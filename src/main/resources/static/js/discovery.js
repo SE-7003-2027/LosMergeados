@@ -128,7 +128,7 @@
       const submit = node('button','Consultar ISBN','btn'); submit.type = 'submit';
       form.append(input,submit); form.addEventListener('submit',e => { e.preventDefault(); loadOffers(work.id,input.value,request); });
       const offers = node('div'); offers.id = 'offers';
-      offerSection.append(offerTitle,intro,form,button('Buscar fichas por título (edición por confirmar)',() => loadOffers(work.id,'',request)),offers);
+      offerSection.append(offerTitle,intro,form,offerTrigger(button('Buscar fichas por título (edición por confirmar)',() => loadOffers(work.id,'',request))),offers);
       $('detail-body').replaceChildren(top,node('h3','Ediciones de esta obra'),editions,editionMore,offerSection);
       void loadEditions(work.id,false,request);
       await record(work.id,query || work.title);
@@ -149,16 +149,25 @@
         const box = node('article',null,'edition'); box.append(node('strong',e.title),node('p',`${e.publishers.join(', ') || 'Editorial por confirmar'} · ${e.published || 'Fecha por confirmar'}`),node('p',`${e.format} · ${e.languages.map(l => languages[l] || l).join(', ') || 'Idioma por confirmar'}`));
         box.append(link('Ficha de esta edición ↗',e.sourceUrl));
         if (!e.isbns.length) box.append(node('p','Esta edición no aporta un ISBN válido.'));
-        for (const isbn of e.isbns.slice(0,3)) box.append(button('Consultar ' + isbn,() => { const input = $('detail').querySelector('.isbn-form input'); input.value = isbn; loadOffers(id,isbn,request); }));
+        for (const isbn of e.isbns.slice(0,3)) box.append(offerTrigger(button('Consultar ' + isbn,() => { const input = $('detail').querySelector('.isbn-form input'); input.value = isbn; loadOffers(id,isbn,request); })));
         target.append(box);
       }
       $('edition-more').hidden = !result.hasMore; $('edition-more').disabled = false;
     } catch (e) { if (request === detailRequest && $('editions')) { $('editions').append(node('p',e.message)); if (more) more.disabled = false; } }
   }
 
-  let offerRequest = 0;
+  let offerRequest = 0, offersBusy = false;
+  function offerTrigger(b) { b.dataset.offerTrigger = ''; b.disabled = offersBusy; return b; }
+  function setOffersBusy(busy) {
+    offersBusy = busy;
+    for (const control of $('detail').querySelectorAll('.isbn-form input, .isbn-form button, [data-offer-trigger]')) control.disabled = busy;
+  }
   async function loadOffers(id,isbn,detailToken) {
-    const request = ++offerRequest, target = $('offers'); target.replaceChildren(node('p','Consultando las tiendas y verificando sus fichas…')); target.setAttribute('aria-busy','true');
+    const request = ++offerRequest, target = $('offers'), wanted = (isbn || '').trim();
+    target.replaceChildren(node('p',wanted ? `Consultando las tiendas para el ISBN ${wanted}…` : 'Consultando las tiendas por título (edición por confirmar)…'));
+    target.setAttribute('aria-busy','true'); setOffersBusy(true);
+    target.scrollIntoView({behavior:'smooth',block:'start'});
+    const slow = setTimeout(() => { if (request === offerRequest) target.append(node('p','Esto puede tardar; cada tienda se consulta con pausas.','notice')); },5000);
     try {
       const result = await api(`/api/explore/works/${encodeURIComponent(id)}/offers?` + new URLSearchParams({isbn}));
       if (request !== offerRequest || detailToken !== detailRequest || !$('detail').open) return;
@@ -185,8 +194,9 @@
         }
         target.append(section);
       }
-    } catch (e) { if (request === offerRequest && detailToken === detailRequest) target.replaceChildren(node('p',e.message)); }
-    finally { target.setAttribute('aria-busy','false'); }
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    } catch (e) { if (request === offerRequest && detailToken === detailRequest) { target.replaceChildren(node('p',e.message)); target.scrollIntoView({behavior:'smooth',block:'start'}); } }
+    finally { clearTimeout(slow); target.setAttribute('aria-busy','false'); if (request === offerRequest) setOffersBusy(false); }
   }
 
   function setUser(next) {
@@ -207,7 +217,7 @@
   $('type').addEventListener('change',() => { kind = $('type').value; page = 1; loadSearch(); });
   $('prev').addEventListener('click',() => { page--; loadSearch(); }); $('next').addEventListener('click',() => { page++; loadSearch(); });
   $('refresh-recs').addEventListener('click',loadRecommendations);
-  $('detail-close').addEventListener('click',() => $('detail').close()); $('detail').addEventListener('close',() => { detailRequest++; offerRequest++; currentWork = null; });
+  $('detail-close').addEventListener('click',() => $('detail').close()); $('detail').addEventListener('close',() => { detailRequest++; offerRequest++; setOffersBusy(false); currentWork = null; });
   window.addEventListener('catalog:account', event => {
     setUser(event.detail); historyPage = 1;
     if (user) void loadHistory();
