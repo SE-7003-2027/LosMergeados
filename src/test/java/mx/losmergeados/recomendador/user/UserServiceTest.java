@@ -11,6 +11,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -137,5 +140,143 @@ class UserServiceTest {
         userService.register(request);
 
         verify(passwordEncoder).encode("mi-password");
+    }
+
+    private void assertRechazado(
+            UserRegistrationRequest invalid,
+            String mensaje) {
+
+        assertThatThrownBy(() -> userService.register(invalid))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(mensaje);
+
+        verifyNoInteractions(userRepository, passwordEncoder);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t"})
+    void debeRechazarUsernameVacioNuloOSoloEspacios(String username) {
+        assertRechazado(
+                new UserRegistrationRequest(username, "jimmy@example.com", "mi-password"),
+                "El nombre de usuario es obligatorio."
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" jimmy", "jimmy ", " jimmy "})
+    void debeRechazarUsernameConEspaciosAlInicioOAlFinal(String username) {
+        assertRechazado(
+                new UserRegistrationRequest(username, "jimmy@example.com", "mi-password"),
+                "El nombre de usuario no puede empezar ni terminar con espacios."
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 31})
+    void debeRechazarUsernameFueraDeRango(int length) {
+        assertRechazado(
+                new UserRegistrationRequest("a".repeat(length), "jimmy@example.com", "mi-password"),
+                "El nombre de usuario debe tener entre 3 y 30 caracteres."
+        );
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void debeRechazarEmailVacioNuloOSoloEspacios(String email) {
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", email, "mi-password"),
+                "El correo electrónico es obligatorio."
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "jimmyexample.com",
+            "jimmy@",
+            "@example.com",
+            "jimmy@example",
+            "jimmy @example.com",
+            "jimmy@@example.com"
+    })
+    void debeRechazarEmailConFormatoInvalido(String email) {
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", email, "mi-password"),
+                "El correo electrónico no tiene un formato válido."
+        );
+    }
+
+    @Test
+    void debeRechazarEmailDemasiadoLargo() {
+        String email = "a".repeat(244) + "@example.com"; // 256 caracteres
+
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", email, "mi-password"),
+                "El correo electrónico no puede tener más de 255 caracteres."
+        );
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"        "})
+    void debeRechazarPasswordVaciaNulaOSoloEspacios(String password) {
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", "jimmy@example.com", password),
+                "La contraseña es obligatoria."
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {7, 73})
+    void debeRechazarPasswordFueraDeRango(int length) {
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", "jimmy@example.com", "a".repeat(length)),
+                "La contraseña debe tener entre 8 y 72 caracteres."
+        );
+    }
+
+    @Test
+    void debeRechazarPasswordDe72CaracteresQueSuperaLos72Bytes() {
+        assertRechazado(
+                new UserRegistrationRequest("jimmy", "jimmy@example.com", "ñ".repeat(72)),
+                "La contraseña debe tener entre 8 y 72 caracteres."
+        );
+    }
+
+    @Test
+    void debeAceptarLimitesYGuardarLosDatosSinNormalizar() {
+        String username = "Jim" + "x".repeat(27); // 30 caracteres
+        String email = "Jimmy.Mixto@Example.COM";
+        String password = "p".repeat(72);
+
+        when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(password)).thenReturn("hash");
+        when(userRepository.save(any(UserEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        User result = userService.register(
+                new UserRegistrationRequest(username, email, password)
+        );
+
+        assertThat(result.username()).isEqualTo(username);
+        assertThat(result.email()).isEqualTo(email);
+        verify(passwordEncoder).encode(password);
+    }
+
+    @Test
+    void debeAceptarLimitesInferiores() {
+        when(userRepository.findByUsername("abc")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("a@b.co")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("12345678")).thenReturn("hash");
+        when(userRepository.save(any(UserEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        User result = userService.register(
+                new UserRegistrationRequest("abc", "a@b.co", "12345678")
+        );
+
+        assertThat(result.username()).isEqualTo("abc");
     }
 }
