@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import mx.losmergeados.recomendador.user.UserService;
 
+/** Recibe valoraciones de usuarios autenticados y expone las valoraciones de una obra. */
 @RestController
 @RequestMapping("/api/ratings")
 public class RatingController {

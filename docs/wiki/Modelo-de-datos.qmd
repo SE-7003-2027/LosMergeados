@@ -2,7 +2,7 @@
 title: "Modelo de datos"
 ---
 
-El sistema utiliza un modelo de dominio basado en una sola entidad conceptual, **Book**, que representa cualquier obra del catálogo: libro, cómic o manga. Está definida en `src/main/java/mx/losmergeados/recomendador/book/Book.java`.
+El catálogo anterior utiliza **Book** para una obra local. La nueva entrega de [Explorar](Exploracion-y-busquedas#persistencia-y-configuracion) distingue además `Work` y `Edition`. La migración V5 agrega `discovery_cache` para respuestas bibliográficas y ofertas con fecha, `search_history` para eventos privados por cuenta y `search_preferences` para activar o desactivar su uso. Los identificadores externos se conservan sin asignar estatus ni formatos no informados. Este modelo ampliado está implementado localmente y pendiente de revisión.
 
 Para la persistencia se utiliza además `BookEntity`, definida en `src/main/java/mx/losmergeados/recomendador/book/BookEntity.java`. Esta clase representa el registro de una obra dentro de PostgreSQL y permite separar el modelo de dominio de la representación utilizada por JPA.
 

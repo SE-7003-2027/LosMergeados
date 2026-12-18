@@ -1,5 +1,9 @@
 # Automatización de la Wiki
 
+## Demo de Explorar
+
+Desde PowerShell, `./scripts/demo-explorar.ps1` prepara un jar con H2 y abre el servidor local en el puerto 8099. Después se visita `http://localhost:8099/#explorar`. Los datos quedan en `target/demo-explorar`; no se usa Neon. En Windows se conserva la validación HTTPS usando las raíces de confianza del sistema. El script empaqueta con pruebas omitidas; ejecutar `./mvnw.cmd test` por separado antes de entregar cambios. El recorrido está en `docs/wiki/Exploracion-y-busquedas.qmd`.
+
 ## Descripción
 
 El script `build-wiki.sh` automatiza la generación y publicación de la documentación del proyecto LosMergeados en la Wiki de GitHub.

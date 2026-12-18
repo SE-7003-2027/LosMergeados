@@ -3,7 +3,7 @@ title: "Fuentes de datos y APIs"
 ---
 
 
-**Estado:** Implementación inicial de Open Library completada; evaluación de fuentes adicionales pendiente
+**Estado:** Open Library integrado para obras, ediciones e ISBN. La entrega local incluye consultas comerciales para El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini, pendiente de revisión y validación en ejecución. Los datos por sucursal solo se presentan cuando la tienda los publica; Liverpool y Gandhi pueden requerir selección de tienda, Sanborns requiere confirmar la sucursal de recogida, Porrúa se limita a su oferta en línea y Panini a su propia tienda en línea. Consulta [Explorar](Exploracion-y-busquedas#tiendas-y-cobertura). Las observaciones manuales anteriores no se presentan como inventario actual.
 
 
 ## 1. Pregunta
@@ -179,20 +179,37 @@ Las fuentes adicionales no se consideran parte de la implementación actual hast
 
 ## 5. Disponibilidad en México
 
-La disponibilidad para México deberá manejarse de manera conservadora.
+### Evaluación de ediciones físicas · issue #30
 
-Cuando una fuente proporcione información específica para México, el sistema deberá almacenar:
+Consulta realizada el 15 de diciembre de 2026. Se revisaron once fichas mexicanas. La señal directa de Panini se comprobó en el HTML de cada producto con su SKU y el valor estructurado de disponibilidad. En Gandhi la respuesta directa no expuso los campos necesarios para corroborar el contenido indexado. El Sótano devolvió HTTP 403 en la solicitud directa.
 
-- Fuente de la información.
-- Fecha de consulta.
-- Enlace correspondiente.
-- Estado proporcionado por la fuente.
+| Tipo y edición | Identificador visible | Resultado observado |
+|---|---|---|
+| Libro, El Principito, Silver Dolphin, tapa blanda | ISBN 9786075772523 | El índice muestra compra en línea. La respuesta directa no permitió confirmarla. [Gandhi](https://www.gandhi.com.mx/el-principito-9786075772523/p) |
+| Libro, El principito, Plutón, tapa dura | ISBN 9788419087492 | El índice la muestra sin oferta activa. Es otra edición del mismo título. [Gandhi](https://www.gandhi.com.mx/el-principito-9788419087492/p) |
+| Ebook, El principito, Zenith Maple Leaf Press | ISBN 9791070122761 | El índice muestra opción de compra digital. Queda fuera del requisito de edición física. [Gandhi](https://www.gandhi.com.mx/el-principito-9791070122761/p) |
+| Libro, Cien años de soledad, edición de tapa dura | ISBN 9786073940955 | El índice identifica la edición. La ficha directa devolvió HTTP 403. [El Sótano](https://elsotano.com/libro-cien-anios-de-soledad-pd-10732540) |
+| Cómic, Batman: Dark Age, núms. 1–6 recopilados | SKU QDKAG001 | Oferta observada. [Panini México](https://tiendapanini.com.mx/batman-dark-age) |
+| Cómic, Batman Year One, DC Pocket | SKU QDCPK002 | La ficha consultada carecía de una oferta activa. [Panini México](https://tiendapanini.com.mx/batman-year-one-dc-pocket) |
+| Cómic, Batman And The Son, Batman Vintage | SKU QBVIN011 | Oferta observada. [Panini México](https://tiendapanini.com.mx/batman-and-the-son) |
+| Manga, One Piece, tankōbon n.º 1 | SKU QMOPI001 | El índice mostraba oferta. La ficha directa mostró que ya no había una oferta activa. [Panini México](https://tiendapanini.com.mx/one-piece-n1) |
+| Manga, One Piece, tankōbon n.º 2 | SKU QMOPI002 | Oferta observada para este tomo. [Panini México](https://tiendapanini.com.mx/one-piece-n2) |
+| Manga, One Piece 3 en 1, n.º 1 | SKU QOPIE001 | La ficha consultada carecía de oferta activa. Recopila los tomos 1–3. [Panini México](https://tiendapanini.com.mx/one-piece-3-en-1-n1) |
+| Manga, One Piece 3 en 1, n.º 2 | SKU QOPIE002 | La ficha consultada carecía de oferta activa. Su SKU difiere del tankōbon n.º 2. [Panini México](https://tiendapanini.com.mx/one-piece-3-en-1-n2) |
 
-El sistema no deberá afirmar que una obra está disponible en México si la fuente no proporciona evidencia suficiente.
+| Fuente | Consulta, acceso y límites | Decisión |
+|---|---|---|
+| Mercado Libre México | `GET /sites/MLM/search?q=9786075772523` y `GET /products/search?site_id=MLM&status=active&product_identifier=9786075772523` en `api.mercadolibre.com`. Ambas devolvieron HTTP 403 sin token. La documentación indica autorización y permite buscar productos por GTIN. Sin acceso autorizado quedaron por verificar la cobertura de ofertas de terceros, sus cuotas y las condiciones aplicables al proyecto. | Pendiente de acceso verificable. Un producto del catálogo requiere comprobar también la publicación de venta correspondiente. [Búsqueda de ítems](https://developers.mercadolibre.com.mx/es_mx/items-y-busquedas) · [Búsqueda por identificador](https://developers.mercadolibre.com.mx/es_mx/buscador-de-productos) |
+| Gandhi y El Sótano | Las fichas públicas enlazan a productos concretos e identifican ISBN en el contenido indexado. Durante la prueba no se pudo corroborar una oferta activa en las páginas directas de los ejemplos. No se verificó una API pública de inventario, ni cuotas o autorización para consultas automatizadas. | Referencias para identificación y futuras revisiones manuales. |
+| Panini México | Las fichas públicas identificaron SKU, colección y numeración, con enlaces directos a productos mexicanos. No se verificó una API de inventario ni cuotas para una integración automatizada. Sus condiciones limitan la reproducción del contenido de la tienda. | Fuente de observaciones manuales para la demo. Se registran el identificador, la fecha y el enlace a la ficha original. [Condiciones de la tienda](https://tiendapanini.com.mx/terminos-y-condiciones) |
+| Open Library | `GET https://openlibrary.org/api/books?bibkeys=ISBN:9786075772523&format=json&jscmd=data` devolvió HTTP 200 con `{}`. La API pública documenta límites de frecuencia e identificación del cliente. | Metadatos bibliográficos y opciones de préstamo digital. No acredita ofertas físicas mexicanas. [API y política de uso](https://openlibrary.org/developers/api) |
+| Google Books | `GET https://www.googleapis.com/books/v1/volumes?q=isbn:9786075772523` devolvió HTTP 429. La prueba sin clave no permitió verificar ventas de ebooks en México. Si se habilita acceso, validar ISBN, `saleInfo.country == "MX"`, `saleInfo.isEbook`, `saleInfo.saleability` y enlace de compra. | Candidata para una evaluación independiente de ebooks. El campo de venta describe la tienda digital de Google para el país indicado. [Referencia de volúmenes](https://developers.google.com/books/docs/v1/reference/volumes) |
 
-Por ejemplo, si Google Books proporciona información de venta o acceso para México, se podrá mostrar dicha información indicando claramente la fuente.
+### Decisión para la demo
 
-En caso de utilizar Mercado Libre posteriormente, la existencia de una publicación deberá interpretarse como una referencia a una publicación disponible en ese momento y no como garantía permanente de disponibilidad.
+Una asociación exige el ISBN de la edición física o, en el catálogo del comercio, la combinación de fuente y SKU, cotejada con la editorial, la colección y el número de tomo cuando aplique. Un registro local que solo identifica la obra puede mostrar una edición explícitamente asociada tras esa revisión. El nombre de la obra por sí solo no identifica la edición. Por ejemplo, el tankōbon n.º 2 de One Piece y el tomo n.º 2 del recopilatorio 3 en 1 tienen SKU distintos.
+
+La demo consulta observaciones manuales guardadas en el catálogo y muestra la fecha en que se revisó la fuente. Una oferta observada acredita lo que publicaba esa ficha en la fecha registrada. La disponibilidad puede variar al abrir el enlace o iniciar la compra. Las coincidencias dudosas, las fichas sin oferta activa y las obras sin evidencia aparecen como **Sin información**. La evaluación no encontró una API de ofertas en vivo que pudiera verificarse con el acceso disponible.
 
 ## 6. Modelo de datos normalizado
 

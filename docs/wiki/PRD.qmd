@@ -2,12 +2,14 @@
 title: "PRD - Product Requirements Document"
 ---
 
-**Versión:** 1.3<br>
+**Versión:** 1.4 (entrega local en revisión)<br>
 **Estado:** En desarrollo<br>
-**Última actualización:** 2026-11-22<br>
+**Última actualización:** 2026-12-16<br>
 **Responsable:** Equipo LosMergeados (versión original: equipo Git-Wreckers) J
 
 ## 1. Resumen
+
+**Ampliación de alcance:** la nueva entrega local incorpora [Explorar](Exploracion-y-busquedas): obras externas sin importación manual, ediciones y sus ISBN, consultas en seis comercios, historial privado y recomendaciones adaptadas a búsquedas. Está pendiente de revisión e integración. Los apartados de la versión inicial que sitúan la personalización como trabajo futuro se refieren a la versión anterior del producto; esta entrega cubre búsquedas y selecciones, mientras que la personalización por valoraciones y el filtrado colaborativo siguen pendientes.
 
 El sistema es una aplicación web que centraliza información de libros, cómics y manga para ayudar a las personas a descubrir obras de su interés y conocer si existe información de disponibilidad en México.
 

@@ -9,10 +9,6 @@
     const MIN_SKELETON_MS = 600;
     const SKELETON_CARDS = 6;
 
-    // Espera entre teclazos antes de consultar al backend, para no lanzar
-    // una peticion por cada letra escrita.
-    const SEARCH_DEBOUNCE_MS = 250;
-
     // Ruta del detalle en el hash de la URL. Permite compartir el
     // enlace y cerrar el detalle con el boton "atras" del navegador.
     const DETAIL_HASH = /^#obra\/(.+)$/;
@@ -50,28 +46,15 @@
 
     const state = {
         books: [],
-        search: '',
-        format: 'ALL',
-        status: 'ALL',
-        groupBy: 'genre',
         currentUser: null
     };
 
     const els = {
         content: document.getElementById('content'),
         summary: document.getElementById('summary'),
-        search: document.getElementById('search'),
-        formatChips: document.getElementById('format-chips'),
-        status: document.getElementById('status'),
-        groupBy: document.getElementById('group-by'),
         detail: document.getElementById('detail'),
         detailBody: document.getElementById('detail-body'),
         detailClose: document.getElementById('detail-close'),
-        externalSearchForm: document.querySelector('#external-search-form'),
-        externalTitle: document.querySelector('#external-title'),
-        externalSearchButton: document.querySelector('#external-search-button'),
-        externalSearchStatus: document.querySelector('#external-search-status'),
-        externalResults: document.querySelector('#external-results'),
         authDialog: document.getElementById('auth-dialog'),
         authHeading: document.getElementById('auth-heading'),
         authClose: document.getElementById('auth-close'),
@@ -163,13 +146,10 @@
     }
 
     function groupLabel(book) {
-        if (state.groupBy === 'status') return STATUSES[book.status] ?? book.status;
-        return book[state.groupBy];
+        return book.genre;
     }
 
     function groupBooks(books) {
-        if (state.groupBy === 'none') return [['Todas las obras', books]];
-
         const groups = new Map();
         books.forEach(book => {
             const label = groupLabel(book);
@@ -181,19 +161,15 @@
 
     function render() {
         const books = state.books;
-        const query = state.search.trim();
         els.content.setAttribute('aria-busy', 'false');
         els.summary.textContent =
-            `${books.length} ${books.length === 1 ? 'obra' : 'obras'}` +
-            (query ? ` para «${query}»` : '');
+            `${books.length} ${books.length === 1 ? 'obra guardada' : 'obras guardadas'}`;
 
         if (books.length === 0) {
             els.content.replaceChildren(el('div', { className: 'state' }, [
-                el('h2', { text: 'Sin resultados' }),
+                el('h2', { text: 'Tu catálogo todavía está vacío' }),
                 el('p', {
-                    text: query
-                        ? `No encontramos obras que coincidan con «${query}». Prueba con otro título, autor o género, o quita algún filtro.`
-                        : 'Ninguna obra coincide con los filtros. Prueba quitando alguno.'
+                    text: 'Puedes buscar y consultar obras en Descubrir nuevas lecturas aunque todavía no tengas registros guardados.'
                 })
             ]));
             return;
@@ -208,331 +184,6 @@
                 el('div', { className: 'grid' }, items.map(bookCard))
             ])
         ));
-    }
-
-    async function searchExternal(event) {
-        event.preventDefault();
-
-        const title = els.externalTitle.value.trim();
-
-        if (!title) {
-            els.externalSearchStatus.textContent = 'Escribe un título para buscar.';
-            els.externalResults.replaceChildren();
-            return;
-        }
-
-        els.externalSearchButton.disabled = true;
-        els.externalSearchStatus.textContent = 'Buscando en Open Library...';
-        els.externalResults.replaceChildren();
-        els.externalResults.setAttribute('aria-busy', 'true');
-
-        try {
-            const response = await fetch(
-                `${API_URL}/external?title=${encodeURIComponent(title)}`,
-                {
-                    headers: {
-                        Accept: 'application/json'
-                    }
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('No se pudo realizar la búsqueda.');
-            }
-
-            const books = await response.json();
-
-            console.log('Resultados de Open Library:', books);
-
-            if (!books.length) {
-                els.externalSearchStatus.textContent =
-                    'No se encontraron obras con ese título.';
-                return;
-            }
-
-            els.externalSearchStatus.textContent =
-                `${books.length} resultado${books.length === 1 ? '' : 's'} encontrado${books.length === 1 ? '' : 's'}.`;
-
-            renderExternalResults(books);
-
-        } catch (error) {
-            console.error(error);
-            els.externalSearchStatus.textContent =
-                'Ocurrió un error al buscar en Open Library.';
-        } finally {
-            els.externalSearchButton.disabled = false;
-            els.externalResults.setAttribute('aria-busy', 'false');
-        }
-    }
-
-    function renderExternalResults(books) {
-        const fragment = document.createDocumentFragment();
-
-        books.forEach(book => {
-            const card = el('article', {
-                className: 'external-card'
-            });
-
-            if (isSafeCoverUrl(book.coverUrl)) {
-                const image = el('img', {
-                    attrs: {
-                        src: book.coverUrl,
-                        alt: `Portada de ${book.title}`
-                    }
-                });
-
-                card.append(image);
-            }
-
-            card.append(
-                el('h3', {
-                    text: book.title || 'Sin título'
-                })
-            );
-
-            card.append(
-                el('p', {
-                    text: book.authors?.length
-                        ? book.authors.join(', ')
-                        : 'Autor desconocido'
-                })
-            );
-
-            card.append(
-                el('p', {
-                    text: book.firstPublishYear
-                        ? `Primera publicación: ${book.firstPublishYear}`
-                        : 'Año de publicación desconocido'
-                })
-            );
-
-            card.append(
-                el('p', {
-                    text: book.subjects?.length
-                        ? `Género: ${book.subjects[0]}`
-                        : 'Género: Sin clasificar'
-                })
-            );
-
-            if (isSafeSourceUrl(book.sourceUrl)) {
-                const link = el('a', {
-                    text: 'Ver en Open Library',
-                    attrs: {
-                        href: book.sourceUrl,
-                        target: '_blank',
-                        rel: 'noopener noreferrer'
-                    }
-                });
-
-                card.append(link);
-            }
-
-            const formatField = el('label', {
-                className: 'field'
-            });
-
-            formatField.append(
-                el('span', {
-                    className: 'field-label',
-                    text: 'Formato'
-                })
-            );
-
-            const formatSelect = createFormatSelect();
-            formatField.append(formatSelect);
-
-            card.append(formatField);
-
-            const statusField = el('label', {
-                className: 'field'
-            });
-
-            statusField.append(
-                el('span', {
-                    className: 'field-label',
-                    text: 'Estado'
-                })
-            );
-
-            const statusSelect = createStatusSelect();
-            statusField.append(statusSelect);
-
-            card.append(statusField);
-
-            const importButton = el('button', {
-                className: 'btn',
-                text: 'Agregar al catálogo',
-                attrs: {
-                    type: 'button'
-                }
-            });
-
-            importButton.addEventListener('click', () => {
-                importExternalBook(
-                    book,
-                    formatSelect,
-                    statusSelect,
-                    importButton
-                );
-            });
-
-            card.append(importButton);
-
-            fragment.append(card);
-        });
-
-        els.externalResults.replaceChildren(fragment);
-    }
-
-    function createFormatSelect() {
-        const select = el('select', {
-            attrs: {
-                required: 'true'
-            }
-        });
-
-        select.append(
-            el('option', {
-                text: 'Selecciona un formato',
-                attrs: {
-                    value: ''
-                }
-            })
-        );
-
-        Object.entries(FORMATS).forEach(([value, label]) => {
-            select.append(
-                el('option', {
-                    text: label,
-                    attrs: {
-                        value
-                    }
-                })
-            );
-        });
-
-        return select;
-    }
-
-    function createStatusSelect() {
-        const select = el('select', {
-            attrs: {
-                required: 'true'
-            }
-        });
-
-        select.append(
-            el('option', {
-                text: 'Selecciona un estado',
-                attrs: {
-                    value: ''
-                }
-            })
-        );
-
-        Object.entries(STATUSES).forEach(([value, label]) => {
-            select.append(
-                el('option', {
-                    text: label,
-                    attrs: {
-                        value
-                    }
-                })
-            );
-        });
-
-        return select;
-    }
-
-    function isSafeCoverUrl(value) {
-    try {
-        const url = new URL(value);
-
-        return (
-            url.protocol === 'https:' &&
-            url.hostname === 'covers.openlibrary.org'
-        );
-    } catch {
-        return false;
-    }
-}
-
-    function isSafeSourceUrl(value) {
-        try {
-            const url = new URL(value);
-
-            return (
-                url.protocol === 'https:' &&
-                (
-                    url.hostname === 'openlibrary.org' ||
-                    url.hostname.endsWith('.openlibrary.org')
-                )
-            );
-        } catch {
-            return false;
-        }
-    }
-
-    async function importExternalBook(book, formatSelect, statusSelect, button) {
-        if (!formatSelect.value || !statusSelect.value) {
-            els.externalSearchStatus.textContent =
-                'Selecciona el formato y el estado antes de agregar la obra.';
-            return;
-        }
-
-        button.disabled = true;
-        button.textContent = 'Agregando...';
-
-        try {
-            const response = await fetch(`${API_URL}/import`, {
-                method: 'POST',
-                headers: csrfHeaders({
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json'
-                }),
-                body: JSON.stringify({
-                    book,
-                    format: formatSelect.value,
-                    status: statusSelect.value
-                })
-            });
-
-            if (!response.ok) {
-                const message = await response.text();
-                throw new Error(message || 'No se pudo importar la obra.');
-            }
-
-            const importedBook = await response.json();
-
-            button.textContent = 'Agregada al catálogo';
-            els.externalSearchStatus.textContent =
-                `"${importedBook.title}" fue agregada correctamente.`;
-
-            await load();
-
-        } catch (error) {
-            console.error(error);
-
-            button.disabled = false;
-            button.textContent = 'Agregar al catálogo';
-
-            els.externalSearchStatus.textContent =
-                'No se pudo agregar la obra al catálogo.';
-        }
-    }
-
-    function renderError() {
-        els.content.setAttribute('aria-busy', 'false');
-        els.summary.textContent = '';
-
-        const retry = el('button', { className: 'btn', text: 'Reintentar', attrs: { type: 'button' } });
-        retry.addEventListener('click', load);
-
-        els.content.replaceChildren(el('div', { className: 'state' }, [
-            el('h2', { text: 'No pudimos cargar el catálogo' }),
-            el('p', { text: 'Revisa que la aplicación siga corriendo e inténtalo de nuevo.' }),
-            retry
-        ]));
     }
 
     /* ---------- Detalle de una obra ---------- */
@@ -733,11 +384,71 @@
         }
     }
 
+    async function loadAvailability(bookId, content) {
+        try {
+            const response = await fetch(`${API_URL}/${encodeURIComponent(bookId)}/availability`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const { status, offers } = await response.json();
+            if (status === 'NO_INFORMATION') {
+                content.textContent = 'Sin información confiable de ofertas físicas en México.';
+                return;
+            }
+
+            const entries = offers.map(offer => {
+                const url = new URL(offer.url);
+                if (url.protocol !== 'https:') {
+                    throw new Error('Enlace de oferta inválido');
+                }
+
+                const date = new Intl.DateTimeFormat('es-MX', {
+                    dateStyle: 'long',
+                    timeZone: 'UTC'
+                }).format(new Date(offer.observedOn));
+                return el('li', { className: 'availability-item' }, [
+                    el('strong', { text: offer.edition }),
+                    el('p', {
+                        className: 'availability-meta',
+                        text: `${offer.editionIdentifier} · ${offer.source} · Consultada el ${date}`
+                    }),
+                    el('a', { text: 'Ver oferta original', attrs: { href: url.href } })
+                ]);
+            });
+
+            content.replaceChildren(
+                el('p', { text: 'Oferta observada. La disponibilidad puede cambiar.' }),
+                el('ul', { className: 'availability-list' }, entries)
+            );
+        } catch {
+            content.textContent = 'No se pudo consultar la disponibilidad en este momento.';
+        } finally {
+            content.setAttribute('aria-busy', 'false');
+        }
+    }
+
     function renderDetail(book) {
         const row = (label, value) => [
             el('dt', { text: label }),
             el('dd', { text: value })
         ];
+
+        const availabilityContent = el('div', {
+            attrs: { 'aria-live': 'polite', 'aria-busy': 'true' },
+            text: 'Cargando disponibilidad...'
+        });
+        const availabilitySection = el('section', {
+            className: 'detail-availability',
+            attrs: { 'aria-labelledby': 'availability-heading' }
+        }, [
+            el('h3', {
+                id: 'availability-heading',
+                className: 'detail-section-title',
+                text: 'Disponibilidad física en México'
+            }),
+            availabilityContent
+        ]);
 
         const ratingsSection = el('section', {
             className: 'detail-ratings',
@@ -769,6 +480,12 @@
 
         els.detail.dataset.format = book.format;
         els.detailBody.setAttribute('aria-busy', 'false');
+
+        const discoverEditions = el('button', { className: 'btn btn-secondary', text: 'Buscar ediciones y tiendas', attrs: { type: 'button' } });
+        discoverEditions.addEventListener('click', () => {
+            els.detail.close();
+            window.dispatchEvent(new CustomEvent('catalog:discover', { detail: book.title }));
+        });
 
         els.detailBody.replaceChildren(
             el('h2', {
@@ -802,9 +519,12 @@
                 )
             ]),
 
+            discoverEditions,
+            availabilitySection,
             ratingsSection,
             recommendationsSection
         );
+        return availabilityContent;
     }
 
     function renderDetailState(title, message, retryId) {
@@ -832,10 +552,11 @@
 
             const book = await response.json();
 
-            renderDetail(book);
+            const availabilityContent = renderDetail(book);
 
             els.detail.showModal();
 
+            void loadAvailability(book.id, availabilityContent);
             await loadRatings(book.id);
             await loadRecommendations(book.id);
         } catch (error) {
@@ -896,6 +617,7 @@
         els.loginButton.hidden = authenticated;
         els.registerButton.hidden = authenticated;
         els.logoutButton.hidden = !authenticated;
+        window.dispatchEvent(new CustomEvent('catalog:account', { detail: user }));
     }
 
     async function loadCurrentUser() {
@@ -921,6 +643,7 @@
         els.registerButton.addEventListener('click', () => {
             els.authHeading.textContent = 'Crear cuenta';
             els.registerForm.hidden = false;
+            els.loginForm.hidden = true;
             els.authStatus.textContent = '';
             els.registerForm.reset();
             els.authDialog.showModal();
@@ -1064,50 +787,6 @@
     }
 
 
-    /* ---------- Controles ---------- */
-
-    function buildControls() {
-        const chip = (value, label) => {
-            const btn = el('button', {
-                className: 'chip',
-                text: label,
-                attrs: { type: 'button', 'aria-pressed': String(value === state.format), 'data-value': value }
-            });
-            btn.addEventListener('click', () => {
-                state.format = value;
-                els.formatChips.querySelectorAll('.chip').forEach(c =>
-                    c.setAttribute('aria-pressed', String(c.dataset.value === value)));
-                load();
-            });
-            return btn;
-        };
-
-        els.formatChips.replaceChildren(
-            chip('ALL', 'Todos'),
-            ...Object.entries(FORMATS).map(([value, label]) => chip(value, label))
-        );
-
-        els.status.replaceChildren(
-            el('option', { text: 'Todos', attrs: { value: 'ALL' } }),
-            ...Object.entries(STATUSES).map(([value, label]) => el('option', { text: label, attrs: { value } }))
-        );
-
-        let searchTimer;
-        els.search.addEventListener('input', () => {
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => {
-                state.search = els.search.value;
-                load();
-            }, SEARCH_DEBOUNCE_MS);
-        });
-
-        els.status.addEventListener('change', () => {
-            state.status = els.status.value;
-            load();
-        });
-        els.groupBy.addEventListener('change', () => { state.groupBy = els.groupBy.value; render(); });
-    }
-
     /* ---------- Carga de datos ---------- */
     let latestRequest = 0;
 
@@ -1117,29 +796,8 @@
         showSkeletons();
 
         try {
-            const params = new URLSearchParams();
-
-            const query = state.search.trim();
-
-            if (query) {
-                params.set('q', query);
-            }
-
-            if (state.format !== 'ALL') {
-                params.set('format', state.format);
-            }
-
-            if (state.status !== 'ALL') {
-                params.set('status', state.status);
-            }
-
-            const queryString = params.toString();
-            const url = queryString
-                ? `${API_URL}?${queryString}`
-                : API_URL;
-
             const [response] = await Promise.all([
-                fetch(url, {
+                fetch(API_URL, {
                     headers: { Accept: 'application/json' }
                 }),
                 new Promise(resolve =>
@@ -1161,14 +819,13 @@
             if (requestId !== latestRequest) return;
 
             console.error('Error al cargar el catálogo:', error);
-            renderError();
+            els.content.setAttribute('aria-busy', 'false');
+            els.summary.textContent = 'No se pudo cargar el catálogo guardado.';
+            els.content.replaceChildren(el('p', { text: 'Puedes seguir buscando en Descubrir nuevas lecturas.' }));
         }
     }
-    buildControls();
     setupDetail();
     setupAuth();
-
-    els.externalSearchForm.addEventListener('submit', searchExternal);
 
     loadCurrentUser();
     load();

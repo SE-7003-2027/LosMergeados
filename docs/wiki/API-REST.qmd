@@ -8,11 +8,14 @@ La documentación interactiva, generada automáticamente con OpenAPI, está disp
 
 ## Endpoints
 
+La nueva entrega local agrega `/api/explore`, obras y ediciones externas, ofertas separadas por tienda (El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini), `/api/me/history` y recomendaciones personales. Las rutas, ejemplos, estados de error y autenticación están en [Explorar: API y datos](Exploracion-y-busquedas#api). La descripción histórica del recomendador por ficha que sigue a continuación corresponde a `/api/books/{id}/recommendations`, que conserva su comportamiento.
+
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/books` | Lista y busca obras del catálogo local, con filtros opcionales `format`, `status` y `q` |
 | GET | `/api/books/{id}` | Devuelve el detalle de una obra del catálogo local |
 | GET | `/api/books/{id}/recommendations` | Devuelve hasta cinco obras similares a una obra determinada |
+| GET | `/api/books/{id}/availability` | Consulta ofertas físicas observadas para ediciones de la obra en México |
 | GET | `/api/books/external?title={title}` | Busca obras en Open Library por título |
 | POST | `/api/books/import` | Importa una obra seleccionada de Open Library al catálogo local |
 | POST | `/api/users/register` | Registra un nuevo usuario |
@@ -456,3 +459,30 @@ En Windows PowerShell también se puede utilizar `curl.exe`.
 - Recomendaciones personalizadas basadas en el historial y las valoraciones de cada usuario.
 - Información de disponibilidad de obras en México mediante fuentes externas.
 - Ampliación de la integración con fuentes externas.
+## Disponibilidad física en México · GET /api/books/{id}/availability
+
+Consulta pública por el identificador local de la obra. Cada oferta corresponde a una edición o tomo verificado. La fecha `observedOn` usa el formato `AAAA-MM-DD` y corresponde al día de la observación en México.
+
+```json
+{
+  "status": "OFFER_OBSERVED",
+  "offers": [
+    {
+      "edition": "One Piece · tankōbon n.º 2",
+      "editionIdentifier": "SKU QMOPI002",
+      "source": "Panini México",
+      "url": "https://tiendapanini.com.mx/one-piece-n2",
+      "observedOn": "2026-12-15"
+    }
+  ]
+}
+```
+
+| HTTP | Resultado |
+|---|---|
+| 200 | `OFFER_OBSERVED` con las observaciones ordenadas por fecha descendente o `NO_INFORMATION` con `offers: []` si falta evidencia confiable. |
+| 400 | El identificador no es un entero válido. |
+| 404 | La obra no existe en el catálogo. |
+| 503 | Falló el acceso a los datos de disponibilidad. |
+
+Las observaciones se guardan en `physical_offer_observations`. Para registrar una, coteja la edición física con la obra en `books`, verifica que la ficha mexicana muestre una oferta activa y guarda el `book_id`, la descripción de edición, el ISBN o SKU, el comercio, la URL HTTPS y la fecha de esa consulta. Si se vuelve a verificar la misma ficha, actualiza su observación. Si ya no muestra oferta, retira el dato asociado. La API presenta observaciones fechadas y la disponibilidad puede cambiar.

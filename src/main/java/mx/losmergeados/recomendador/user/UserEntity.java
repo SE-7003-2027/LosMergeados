@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+/** Modelo persistente de una cuenta, incluido el hash de contraseña que usa la autenticación. */
 @Entity
 @Table(
     name = "users",

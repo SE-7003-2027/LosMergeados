@@ -334,6 +334,16 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
     margin-bottom: 8px;
 }
 
+/* Mantén a mano el botón de cierre mientras se desplaza el contenido del detalle. */
+#explore-detail .detail-header {
+    position: sticky;
+    top: -20px;
+    z-index: 2;
+    margin-top: -20px;
+    padding: 10px 0 8px;
+    background: var(--surface);
+}
+
 .detail-close {
     width: 36px;
     height: 36px;
@@ -396,6 +406,46 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 
 
 /* ---------- Búsqueda externa ---------- */
+
+/* Descubrimiento usa las superficies, tarjetas y controles del catálogo original. */
+.discovery { scroll-margin-top: 20px; }
+.discovery-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.discovery-card { min-width: 0; }
+.discovery .cover-button { padding: 0; border: 0; background: var(--surface-alt); border-radius: 8px; cursor: pointer; height: 150px; width: 100%; }
+.discovery .cover-button img { width: 100%; height: 100%; object-fit: contain; }
+.discovery .cover-placeholder { display: grid; place-items: center; height: 100%; padding: 15px; color: var(--text-muted); font: inherit; }
+.discovery .title-button { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.discovery .title-button:hover { text-decoration: underline; }
+.discovery .badge { align-self: flex-start; background: var(--surface-alt); }
+.discovery .reason { color: var(--primary); font-size: .85rem; margin: 6px 0 0; }
+.discovery .notice { grid-column: 1 / -1; color: var(--text-muted); background: var(--surface-alt); padding: 12px; border-left: 3px solid var(--accent); font-size: .9rem; }
+.discovery-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 20px; }
+.discovery .btn:disabled { opacity: .5; cursor: default; }
+.discovery-preference { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: .9rem; }
+.discovery-history { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.discovery-history .btn { font-size: .8rem; padding: 6px 10px; }
+.discovery-catalog-title { margin-top: 28px; }
+.discovery .edition, .discovery .offer { border: 1px solid var(--border); background: var(--surface-alt); border-radius: 10px; padding: 14px; margin: 12px 0; }
+.discovery .store-result { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 14px 0; background: var(--surface); }
+.discovery .store-result h4 { margin: 0 0 4px; font-size: 1.05rem; }
+.discovery .store-result > p { font-size: .85rem; color: var(--text-muted); }
+.discovery .store-result .notice { margin: 8px 0; }
+.discovery .edition p, .discovery .offer p, .discovery .detail-top p { font-size: .9rem; }
+.discovery .edition .btn { font-size: .8rem; margin: 8px 6px 0 0; }
+.discovery a { color: var(--primary); overflow-wrap: anywhere; }
+.discovery .offers-header { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.discovery .isbn-form { display: flex; gap: 8px; margin: 12px 0; }
+.discovery .isbn-form input { flex: 1; min-width: 0; padding: 10px; font: inherit; color: var(--text); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; }
+.discovery .branches { display: grid; gap: 8px; padding-left: 20px; font-size: .85rem; }
+.discovery .branches .out { color: var(--text-muted); }
+.discovery .tag { display: block; font-size: .85rem; font-weight: 600; color: var(--primary); }
+.discovery button:focus-visible, .discovery a:focus-visible, .discovery input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+@media (max-width: 600px) {
+    .discovery-heading, .discovery .isbn-form { flex-direction: column; align-items: stretch; }
+    .discovery-pagination { gap: 8px; font-size: .85rem; }
+    .discovery-pagination .btn { padding: 8px 10px; }
+    .discovery .external-results { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+}
 
 .external-search {
     margin-top: 28px;
@@ -512,7 +562,8 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
    Valoraciones del detalle
    ───────────────────────────────────────────────────────────── */
 
-.detail-ratings {
+.detail-ratings,
+.detail-availability {
     margin-top: 1.5rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--border);
@@ -575,7 +626,8 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
     border-top: 1px solid var(--border);
 }
 
-.recommendation-list {
+.recommendation-list,
+.availability-list {
     display: grid;
     gap: 0.5rem;
     margin: 0;
@@ -583,7 +635,8 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
     list-style: none;
 }
 
-.recommendation-item {
+.recommendation-item,
+.availability-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -608,6 +661,24 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
     color: var(--muted);
     font-size: 0.9rem;
     text-align: right;
+}
+
+.availability-item {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.availability-item a {
+    justify-self: start;
+    color: inherit;
+    font-weight: 600;
+}
+
+.availability-meta {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
 }
 
 /* ─────────────────────────────────────────────────────────────

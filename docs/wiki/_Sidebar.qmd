@@ -23,5 +23,7 @@
 - [Instalación y ejecución](Instalacion-y-ejecucion)
 - [API REST](API-REST)
 - [Vista web](Vista-web)
+- [Explorar: búsqueda y personalización](Exploracion-y-busquedas)
+- [Validación local de Explorar](Validacion-explorar)
 - [Guía de colaboración](Guia-de-colaboracion)
 - [Roadmap de sprints](Roadmap-de-sprints)

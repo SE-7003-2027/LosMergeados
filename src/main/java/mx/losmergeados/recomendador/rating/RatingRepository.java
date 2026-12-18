@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+/** Consulta valoraciones por obra, por usuario o por el par de ambos identificadores. */
 @Repository
 public interface RatingRepository
         extends JpaRepository<RatingEntity, Long> {

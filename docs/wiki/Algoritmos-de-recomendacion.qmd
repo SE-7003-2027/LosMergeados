@@ -4,6 +4,8 @@ title: "SPIKE - Algoritmos de recomendación"
 
 # 1. Objetivo
 
+La investigación se conserva como antecedente. La nueva implementación local agrega un recomendador por historial de búsquedas, separado del recomendador de similitud por ficha. Su [fórmula, límites, diversidad y comportamiento sin historial](Exploracion-y-busquedas#recomendaciones) están documentados y cubiertos por pruebas. Pendiente de revisión e integración.
+
 El objetivo de este SPIKE es investigar diferentes algoritmos y enfoques que podrían utilizarse para implementar el sistema de recomendaciones del proyecto.
 
 El proyecto busca recomendar libros, cómics y manga disponibles en México tomando en cuenta la información de los contenidos y las preferencias de los usuarios.

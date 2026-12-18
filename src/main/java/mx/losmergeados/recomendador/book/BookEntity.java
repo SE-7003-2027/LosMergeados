@@ -3,6 +3,7 @@ package mx.losmergeados.recomendador.book;
 
 import jakarta.persistence.*;
 
+/** Modelo persistente de una obra, con un identificador externo cuando se importó de Open Library. */
 @Entity
 @Table(
     name = "books",

@@ -11,6 +11,7 @@ import mx.losmergeados.recomendador.book.Book;
 import mx.losmergeados.recomendador.book.BookEntity;
 import mx.losmergeados.recomendador.book.BookRepository;
 
+/** Ordena y limita las recomendaciones según las características que comparten con la obra consultada. */
 @Service
 public class RecommendationService {
 
@@ -25,6 +26,13 @@ public class RecommendationService {
         this.repository = repository;
     }
 
+    /**
+     * Devuelve hasta cinco obras similares por autor, género, formato y estatus.
+     *
+     * @param bookId identificador de la obra de referencia
+     * @return obras similares ordenadas por su puntuación
+     * @throws IllegalArgumentException si la obra de referencia no existe
+     */
     public List<Book> recommend(long bookId) {
         BookEntity target = repository.findById(bookId)
                 .orElseThrow(() ->

@@ -4,6 +4,8 @@ title: "RFC - Recomendador de libros, cómics y manga"
 
 # 1. Introducción
 
+**Extensión local de diciembre de 2026:** [Explorar](Exploracion-y-busquedas) implementa búsqueda externa sin alta manual, ediciones con ISBN, adaptador de tienda y personalización por historial. Reutiliza autenticación y migraciones, separa las ofertas históricas de las consultas actuales y limita peticiones y caché. Esta extensión está pendiente de revisión e integración y concreta parte de la evolución descrita en este RFC.
+
 Este documento define la propuesta técnica para el desarrollo del recomendador de libros, cómics y manga de LosMergeados. Su objetivo es establecer cómo se organizará y construirá el sistema, así como documentar las decisiones técnicas que se vayan tomando durante el desarrollo.
 
 El proyecto consiste en desarrollar una aplicación web capaz de recomendar libros, cómics y manga disponibles en México, utilizando información obtenida de diferentes fuentes y las preferencias y calificaciones de los usuarios.

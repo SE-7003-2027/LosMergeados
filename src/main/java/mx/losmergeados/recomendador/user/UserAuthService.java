@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
+/** Autentica credenciales y guarda la identidad autenticada en la sesión. */
 @Service
 public class UserAuthService {
 

@@ -1,0 +1,52 @@
+---
+title: "Validación local de Explorar"
+---
+
+# Entorno y alcance
+
+16 de diciembre de 2026, Windows, Java 21, rama Develop. Demo en `http://localhost:8099/`, con H2 local y migraciones V1–V5. Sin cambios a Neon. El recorrido de uso y los contratos están en [Explorar](Exploracion-y-busquedas).
+
+# Pruebas automatizadas
+
+Una ejecución anterior de `./mvnw.cmd test -q` registró **112 pruebas, 15 suites, cero fallos y cero errores** en `target/surefire-reports`. Tras añadir las cinco tiendas restantes, una nueva ejecución se interrumpió porque permaneció varios minutos sin avanzar durante el arranque de Spring. Por ello, ese resultado anterior no valida la ampliación completa.
+
+Las trece pruebas nuevas cubren descubrimiento sin importación manual, persistencia y caché, ediciones con ISBN propios, equivalencia ISBN-10/13 y dígito de control, aislamiento entre cuentas, autenticación y CSRF, idempotencia, retención, desactivación y borrado del historial, perfiles con intereses distintos y peso acotado, fallas externas y lectura de fichas y sucursales. Se incluye una regresión para ignorar destacados ajenos en el buscador de la tienda.
+
+Después de integrar las funciones en la interfaz anterior, el análisis sintáctico de `src/main/resources/static/js/app.js` y `src/main/resources/static/js/discovery.js`, junto con `git diff --check`, finalizó sin errores. Las 112 pruebas corresponden al backend y sus reglas; el ajuste posterior de interfaz se comprobó con el recorrido de navegador descrito abajo. Las pruebas automatizadas usan respuestas controladas; no afirman que una tienda tenga siempre el mismo inventario.
+
+## Integración en la interfaz anterior
+
+Por preferencia del usuario, las funciones se integraron en `index.html` y `styles.css`, conservando el encabezado, la apariencia de tarjetas, los temas de color y los formularios de cuenta originales. Después se retiró la barra superior de filtros del catálogo: la pantalla usa solo el buscador y «Tipo de lectura» de Descubrir nuevas lecturas. Se retiró la hoja de estilos de la pantalla independiente y `/explorar.html` redirige a `/#explorar`.
+
+Se verificaron desde la página original la búsqueda ampliada desde el formulario de descubrimiento, el detalle de una obra externa, el ISBN confirmado `9786077245926`, el inicio de sesión con el formulario anterior y la recuperación del historial y recomendaciones de `demo_lecturas`. En móvil de 390 × 844, los controles y tarjetas se adaptaron sin desbordamiento horizontal; después se restauró el tamaño del navegador. El catálogo local conserva su diálogo de detalle, valoraciones y recomendaciones, con un botón para buscar ediciones y tiendas.
+
+Después de retirar la barra duplicada, se comprobó que hay exactamente un campo de búsqueda y un selector de tipo. Buscar «batman» y seleccionar «Cómics» actualizó el listado de descubrimiento con doce resultados. El conteo de obras guardadas se muestra únicamente bajo «Mi catálogo», con un mensaje propio si está vacío. Se retiraron también los manejadores JavaScript de los controles eliminados.
+
+# Recorrido real en navegador
+
+| Caso | Resultado observado |
+|---|---|
+| Buscar El Principito sin precarga | Doce resultados externos, con portada y autor cuando existen; se conserva el identificador de obra. |
+| Abrir `OL10278W` | Ediciones separadas, con idioma, editorial, formato y sus ISBN. Se observaron también formatos CD-ROM y Audio CD; no se ocultaron ni reclasificaron como papel. |
+| Buscar fichas por título | El Péndulo devolvió fichas de El Principito de pasta dura y pasta blanda. Se muestran como edición por confirmar hasta comparar ISBN. |
+| Consultar `9786077245926` | El 16/12/2026 a las 02:20:55, hora de México, la ficha `https://pendulo.com/libro/principito-el_494539` aportó el mismo ISBN, pasta dura, estado en línea e indicadores independientes de ocho sucursales. Esa fecha es una observación, no una garantía de inventario. |
+| Cuenta nueva `demo_lecturas` | Registro e inicio de sesión desde la pantalla; recomendaciones generales sin historial. Cuenta exclusiva de la base de demo. |
+| Buscar y abrir El Principito | Recomendaciones personales con motivos de autor y temas, incluyendo candidatos externos. |
+| Buscar y abrir Mafalda | El perfil incorpora Quino y aparecen sugerencias con ese motivo, conservando diversidad. |
+| Desactivar y reactivar historial | Desactivar vuelve a modo general; reactivar permite usar las señales conservadas. No se registra al estar desactivado. |
+| Naruto con filtro Manga | Resultados externos de manga; una segunda página devuelve otros títulos y tomos. |
+| Vista móvil de 390 × 844 | Buscador y tarjetas adaptados; sin desbordamiento horizontal. Se restauró el tamaño del navegador al terminar. |
+
+Una consulta local con caché a `/api/explore?q=El%20Principito` devolvió doce resultados en aproximadamente 2.19 segundos medidos desde PowerShell. Es una observación individual con coste de cliente y arranque de conexión, no una prueba de carga ni una certificación del percentil 95.
+
+# Ajustes encontrados durante la demo
+
+- En esta red, Java necesitaba las raíces de confianza de Windows para validar HTTPS. El lanzador de demo utiliza Windows-ROOT y mantiene la validación TLS.
+- El buscador de la tienda requiere `tipoBus=full`. Sin ese parámetro devolvía un listado general. El adaptador corregido usa el parámetro publicado por la tienda y selecciona enlaces de títulos pertinentes; la prueba de regresión cubre los destacados ajenos.
+- El lanzador por jar evita el fallo de classpath del plugin `spring-boot:run` en la ruta Windows con acentos.
+
+# Límites conocidos
+
+La consulta comercial intenta seis tiendas: El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini. En el recorrido del 16 de diciembre se buscaron doce resultados de El Principito y se consultó el ISBN `9788418797453`: Gandhi mostró una ficha con ese ISBN; El Péndulo mostró otras ediciones con ISBN distintos y estados de sus sucursales; Liverpool devolvió una ficha candidata sin ISBN confirmado; Sanborns no respondió; Porrúa y Panini no devolvieron una ficha verificable. El error de JavaScript que impedía presentar las respuestas se corrigió antes de repetir el recorrido. Un error o resultado vacío de una tienda no significa que el título esté agotado. Open Library cubre libros, cómics y manga con calidad variable; puede contener obras duplicadas bajo claves diferentes y metadatos incompletos. Solo se deduplica por identidad conocida, sin fusionar automáticamente traducciones o tomos ambiguos. No se deducen direcciones ni se solicita geolocalización.
+
+El despliegue sobre PostgreSQL y el rendimiento bajo carga no se han validado en esta demo local. En este recorrido no se hizo merge ni se cerraron issues. La evaluación de relevancia se apoya en escenarios deterministas y el recorrido observado, no en un estudio de usuarios.

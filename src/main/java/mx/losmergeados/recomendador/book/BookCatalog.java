@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import mx.losmergeados.recomendador.book.source.OpenLibraryBook;
 
+/** Consulta el catálogo local e importa obras de Open Library por su identificador externo. */
 @Service
 public class BookCatalog {
 
@@ -54,11 +55,28 @@ public class BookCatalog {
             .toList();
     }
 
+    /**
+     * Busca una obra por su identificador local.
+     *
+     * @param id identificador de la obra
+     * @return la obra, si existe
+     */
     public Optional<Book> findById(long id) {
         return repository.findById(id)
             .map(BookEntity::toBook);
     }
 
+    /**
+     * Guarda una obra externa o recupera la obra ya importada con el mismo
+     * identificador de Open Library.
+     *
+     * @param externalBook datos de la obra externa
+     * @param format formato asignado al guardar una obra nueva
+     * @param status estatus asignado al guardar una obra nueva
+     * @return obra en el catálogo local
+     * @throws IllegalArgumentException si falta el identificador externo
+     *     o un dato requerido al crear la obra
+     */
     @Transactional
     public Book importFromOpenLibrary(
             OpenLibraryBook externalBook,
