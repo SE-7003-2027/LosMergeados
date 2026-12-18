@@ -130,6 +130,13 @@ class DiscoveryFlowTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.stores[0].status").value("SOURCE_UNAVAILABLE"));
     }
 
+    @Test void offersRejectInvalidIsbnAndUnknownWorkBeforeQueryingStores() throws Exception {
+        mvc.perform(get("/api/explore/works/OL1W/offers").param("isbn","9780156012196"))
+            .andExpect(status().isBadRequest()).andExpect(status().reason("El ISBN no tiene un dígito de control válido"));
+        mvc.perform(get("/api/explore/works/OL999W/offers").param("isbn","9780156012195")).andExpect(status().isNotFound());
+        verify(http,never()).get(anyString());
+    }
+
     @Test void retentionRemovesOldSearchesAndRejectsInvalidInputs() throws Exception {
         jdbc.update("INSERT INTO search_history(username,event_key,query_text,created_at) VALUES ('ana','old-event','old',?)",Timestamp.from(Instant.parse("2020-01-01T00:00:00Z")));
         mvc.perform(get("/api/me/history").with(user("ana"))).andExpect(jsonPath("$.items").isEmpty());
