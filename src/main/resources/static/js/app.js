@@ -703,7 +703,9 @@
                 if (!response.ok) {
                     const error = await response.json().catch(() => null);
                     throw new Error(
-                        error?.message || 'No se pudo crear la cuenta.'
+                        error?.detail
+                        || error?.message
+                        || 'No se pudo crear la cuenta.'
                     );
                 }
 
