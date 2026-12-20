@@ -107,6 +107,94 @@
     } catch (e) { if (session === generation) $('history-status').textContent = e.message; }
   }
 
+  function buildCatalogImportSection(work) {
+    const box = node('section',null,'catalog-import-box');
+    box.append(node('h3','Guardar en Mi catálogo'));
+
+    if (String(work.id).startsWith('local:')) {
+      const localId = String(work.id).substring('local:'.length);
+      const msg = node('p','Esta obra ya forma parte de tu catálogo guardado.');
+      const openBtn = button('Abrir ficha en Mi catálogo',() => {
+        $('detail').close();
+        location.hash = `#obra/${encodeURIComponent(localId)}`;
+      },'btn btn-secondary');
+      box.append(msg,openBtn);
+      return box;
+    }
+
+    if (!user) {
+      const hint = node('p',null,'import-hint');
+      const loginBtn = button('Inicia sesión',() => {
+        $('detail').close();
+        window.dispatchEvent(new CustomEvent('catalog:open-login'));
+      },'link-button');
+      hint.append(loginBtn,document.createTextNode(' para guardar esta obra en Mi catálogo, organizarla por estatus y valorarla.'));
+      box.append(hint);
+      return box;
+    }
+
+    const desc = node('p','Guárdala en el catálogo local asignándole formato y estatus de publicación para poder valorarla y ver recomendaciones similares.');
+    const row = node('div',null,'import-controls');
+
+    const formatLabel = node('label',null,'field');
+    formatLabel.append(node('span','Formato','field-label'));
+    const formatSelect = node('select');
+    for (const [val,txt] of [['BOOK','Libro'],['COMIC','Cómic'],['MANGA','Manga']]) {
+      const opt = node('option',txt); opt.value = val;
+      if (val === (work.type === 'COMIC' || work.type === 'MANGA' ? work.type : 'BOOK')) opt.selected = true;
+      formatSelect.append(opt);
+    }
+    formatLabel.append(formatSelect);
+
+    const statusLabel = node('label',null,'field');
+    statusLabel.append(node('span','Estatus','field-label'));
+    const statusSelect = node('select');
+    for (const [val,txt] of [['COMPLETED','Finalizado'],['ONGOING','En publicación'],['HIATUS','En pausa'],['CANCELLED','Cancelado']]) {
+      const opt = node('option',txt); opt.value = val; statusSelect.append(opt);
+    }
+    statusLabel.append(statusSelect);
+
+    const saveBtn = node('button','Guardar en Mi catálogo','btn');
+    saveBtn.type = 'button';
+    const feedback = node('p','','external-status');
+
+    saveBtn.addEventListener('click',async () => {
+      saveBtn.disabled = true;
+      feedback.textContent = 'Guardando en Mi catálogo…';
+      try {
+        const imported = await api('/api/books/import','POST',{
+          book:{
+            sourceId:work.id,
+            title:work.title,
+            authors:work.authors || [],
+            subjects:work.subjects || [],
+            firstPublishYear:null,
+            coverUrl:work.coverUrl || null,
+            sourceUrl:work.sourceUrl || null
+          },
+          format:formatSelect.value,
+          status:statusSelect.value
+        });
+        saveBtn.textContent = 'Guardada en Mi catálogo ✓';
+        feedback.textContent = `«${imported.title}» ya está en Mi catálogo.`;
+        const viewLocalBtn = button('Abrir ficha y valorar →',() => {
+          $('detail').close();
+          location.hash = `#obra/${encodeURIComponent(imported.id)}`;
+        },'btn btn-secondary');
+        viewLocalBtn.style.marginTop = '8px';
+        box.append(viewLocalBtn);
+        window.dispatchEvent(new CustomEvent('catalog:imported',{detail:{id:imported.id,scroll:false}}));
+      } catch (err) {
+        feedback.textContent = err.message;
+        saveBtn.disabled = false;
+      }
+    });
+
+    row.append(formatLabel,statusLabel,saveBtn);
+    box.append(desc,row,feedback);
+    return box;
+  }
+
   async function openWork(id) {
     const request = ++detailRequest;
     $('detail-body').replaceChildren(node('h2','Cargando obra…')); if (!$('detail').open) $('detail').showModal();
@@ -120,6 +208,7 @@
       info.append(node('p',work.source,'eyebrow'),title,node('p',work.authors.join(', ') || 'Autor por confirmar'));
       if (work.sourceUrl) info.append(link('Ver ficha bibliográfica ↗',work.sourceUrl));
       top.append(info);
+      const importBox = buildCatalogImportSection(work);
       const editions = node('div'); editions.id = 'editions'; editions.append(node('p','Consultando ediciones e ISBN…'));
       const editionMore = button('Ver más ediciones',() => { editionPage++; loadEditions(work.id,true,request); }); editionMore.id = 'edition-more'; editionMore.hidden = true;
       const offerSection = node('section'); const offerTitle = node('h3','Dónde conseguirlo','offers-header');
@@ -129,7 +218,7 @@
       form.append(input,submit); form.addEventListener('submit',e => { e.preventDefault(); loadOffers(work.id,input.value,request); });
       const offers = node('div'); offers.id = 'offers';
       offerSection.append(offerTitle,intro,form,button('Buscar fichas por título (edición por confirmar)',() => loadOffers(work.id,'',request)),offers);
-      $('detail-body').replaceChildren(top,node('h3','Ediciones de esta obra'),editions,editionMore,offerSection);
+      $('detail-body').replaceChildren(top,importBox,node('h3','Ediciones de esta obra'),editions,editionMore,offerSection);
       void loadEditions(work.id,false,request);
       await record(work.id,query || work.title);
       if (user) { historyPage = 1; void loadHistory(); void loadRecommendations(); }
@@ -207,7 +296,9 @@
   $('type').addEventListener('change',() => { kind = $('type').value; page = 1; loadSearch(); });
   $('prev').addEventListener('click',() => { page--; loadSearch(); }); $('next').addEventListener('click',() => { page++; loadSearch(); });
   $('refresh-recs').addEventListener('click',loadRecommendations);
-  $('detail-close').addEventListener('click',() => $('detail').close()); $('detail').addEventListener('close',() => { detailRequest++; offerRequest++; currentWork = null; });
+  $('detail-close').addEventListener('click',() => $('detail').close());
+  $('detail').addEventListener('click',e => { if (e.target === $('detail')) $('detail').close(); });
+  $('detail').addEventListener('close',() => { detailRequest++; offerRequest++; currentWork = null; });
   window.addEventListener('catalog:account', event => {
     setUser(event.detail); historyPage = 1;
     if (user) void loadHistory();

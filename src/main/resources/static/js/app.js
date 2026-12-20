@@ -46,12 +46,20 @@
 
     const state = {
         books: [],
-        currentUser: null
+        currentUser: null,
+        catalogQuery: '',
+        catalogFormat: '',
+        catalogStatus: ''
     };
 
     const els = {
         content: document.getElementById('content'),
         summary: document.getElementById('summary'),
+        catalogFilterForm: document.getElementById('catalog-filter-form'),
+        catalogQuery: document.getElementById('catalog-query'),
+        catalogFormat: document.getElementById('catalog-format'),
+        catalogStatus: document.getElementById('catalog-status'),
+        catalogClear: document.getElementById('catalog-clear'),
         detail: document.getElementById('detail'),
         detailBody: document.getElementById('detail-body'),
         detailClose: document.getElementById('detail-close'),
@@ -68,6 +76,8 @@
         loginPassword: document.getElementById('login-password'),
         loginStatus: document.getElementById('login-status'),
         loginSubmit: document.getElementById('login-submit'),
+        switchToLogin: document.getElementById('switch-to-login'),
+        switchToRegister: document.getElementById('switch-to-register'),
         accountUser: document.getElementById('account-user'),
         logoutButton: document.getElementById('logout-button'),
     };
@@ -159,19 +169,59 @@
         return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es'));
     }
 
+    function hasActiveCatalogFilters() {
+        return Boolean(
+            state.catalogQuery.trim()
+            || state.catalogFormat
+            || state.catalogStatus
+        );
+    }
+
+    function updateClearFiltersButton() {
+        if (els.catalogClear) {
+            els.catalogClear.hidden = !hasActiveCatalogFilters();
+        }
+    }
+
     function render() {
         const books = state.books;
+        const filtering = hasActiveCatalogFilters();
         els.content.setAttribute('aria-busy', 'false');
-        els.summary.textContent =
-            `${books.length} ${books.length === 1 ? 'obra guardada' : 'obras guardadas'}`;
+        updateClearFiltersButton();
+
+        if (filtering) {
+            els.summary.textContent =
+                `${books.length} ${books.length === 1 ? 'resultado' : 'resultados'} en tu catálogo`;
+        } else {
+            els.summary.textContent =
+                `${books.length} ${books.length === 1 ? 'obra guardada' : 'obras guardadas'}`;
+        }
 
         if (books.length === 0) {
-            els.content.replaceChildren(el('div', { className: 'state' }, [
-                el('h2', { text: 'Tu catálogo todavía está vacío' }),
-                el('p', {
-                    text: 'Puedes buscar y consultar obras en Descubrir nuevas lecturas aunque todavía no tengas registros guardados.'
-                })
-            ]));
+            if (filtering) {
+                const resetBtn = el('button', {
+                    className: 'btn btn-secondary',
+                    text: 'Limpiar filtros',
+                    attrs: { type: 'button' }
+                });
+                resetBtn.addEventListener('click', clearCatalogFilters);
+                els.content.replaceChildren(el('div', { className: 'state' }, [
+                    el('h2', { text: 'Sin coincidencias en tu catálogo' }),
+                    el('p', {
+                        text: state.catalogQuery.trim()
+                            ? `No encontramos obras guardadas para «${state.catalogQuery.trim()}» con los filtros seleccionados.`
+                            : 'Ninguna obra guardada coincide con el formato o estatus seleccionados.'
+                    }),
+                    resetBtn
+                ]));
+            } else {
+                els.content.replaceChildren(el('div', { className: 'state' }, [
+                    el('h2', { text: 'Tu catálogo todavía está vacío' }),
+                    el('p', {
+                        text: 'Busca una obra arriba en «Descubrir nuevas lecturas», ábrela y pulsa «Guardar en mi catálogo» para organizar tus lecturas y valorarlas.'
+                    })
+                ]));
+            }
             return;
         }
 
@@ -290,6 +340,97 @@
         }
     }
 
+    function buildRatingControl(bookId, existingScore) {
+        if (!state.currentUser) {
+            const loginPromptBtn = el('button', {
+                className: 'link-button',
+                text: 'Inicia sesión',
+                attrs: { type: 'button' }
+            });
+            loginPromptBtn.addEventListener('click', () => {
+                els.detail.close();
+                openLoginModal();
+            });
+            return el('p', { className: 'rating-auth-hint' }, [
+                loginPromptBtn,
+                document.createTextNode(' para valorar esta obra del 1 al 10.')
+            ]);
+        }
+
+        let selectedScore = existingScore ?? 8;
+        const picker = el('div', {
+            className: 'rating-picker',
+            attrs: { role: 'radiogroup', 'aria-label': 'Puntuación del 1 al 10' }
+        });
+
+        const scoreButtons = [];
+        for (let i = 1; i <= 10; i++) {
+            const btn = el('button', {
+                className: `score-pill${i === selectedScore ? ' is-selected' : ''}`,
+                text: String(i),
+                attrs: {
+                    type: 'button',
+                    role: 'radio',
+                    'aria-checked': String(i === selectedScore)
+                }
+            });
+            btn.addEventListener('click', () => {
+                selectedScore = i;
+                scoreButtons.forEach((b, idx) => {
+                    const active = idx + 1 === selectedScore;
+                    b.classList.toggle('is-selected', active);
+                    b.setAttribute('aria-checked', String(active));
+                });
+            });
+            scoreButtons.push(btn);
+            picker.appendChild(btn);
+        }
+
+        const submitBtn = el('button', {
+            className: 'btn',
+            text: existingScore ? 'Actualizar mi valoración' : 'Guardar valoración',
+            attrs: { type: 'button' }
+        });
+
+        const statusMsg = el('p', {
+            className: 'rating-feedback',
+            text: existingScore
+                ? `Tu valoración actual: ${existingScore}/10. Puedes elegir otro número para actualizarla.`
+                : 'Elige una puntuación del 1 al 10:',
+            attrs: { role: 'status', 'aria-live': 'polite' }
+        });
+
+        submitBtn.addEventListener('click', async () => {
+            submitBtn.disabled = true;
+            statusMsg.textContent = 'Guardando valoración…';
+            try {
+                const response = await fetch('/api/ratings', {
+                    method: 'POST',
+                    headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ bookId, score: selectedScore })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => null);
+                    throw new Error(
+                        err?.detail || err?.message || 'No se pudo guardar la valoración.'
+                    );
+                }
+
+                await loadRatings(bookId);
+            } catch (error) {
+                statusMsg.textContent = error.message;
+                submitBtn.disabled = false;
+            }
+        });
+
+        return el('div', { className: 'rating-form-box' }, [
+            statusMsg,
+            picker,
+            submitBtn
+        ]);
+    }
+
     async function loadRatings(bookId) {
         const ratingsContainer = els.detailBody.querySelector('.detail-ratings');
 
@@ -298,6 +439,10 @@
         }
 
         ratingsContainer.replaceChildren(
+            el('h3', {
+                className: 'detail-section-title',
+                text: 'Valoraciones'
+            }),
             el('p', {
                 className: 'detail-state',
                 text: 'Cargando valoraciones...'
@@ -312,13 +457,22 @@
             }
 
             const ratings = await response.json();
+            const myRating = state.currentUser
+                ? ratings.find(r => r.userId === state.currentUser.id)
+                : null;
+            const ratingControl = buildRatingControl(bookId, myRating?.score ?? null);
 
             if (ratings.length === 0) {
                 ratingsContainer.replaceChildren(
+                    el('h3', {
+                        className: 'detail-section-title',
+                        text: 'Valoraciones'
+                    }),
                     el('p', {
                         className: 'detail-state',
                         text: 'Todavía no hay valoraciones para esta obra.'
-                    })
+                    }),
+                    ratingControl
                 );
                 return;
             }
@@ -350,12 +504,15 @@
             });
 
             ratings.forEach((rating) => {
+                const isMine = state.currentUser && rating.userId === state.currentUser.id;
                 list.append(
                     el('li', {
-                        className: 'rating-item'
+                        className: `rating-item${isMine ? ' is-own' : ''}`
                     }, [
                         el('span', {
-                            text: `Usuario #${rating.userId}`
+                            text: isMine
+                                ? `Tú (${state.currentUser.username})`
+                                : `Lector #${rating.userId}`
                         }),
                         el('strong', {
                             text: `${rating.score}/10`
@@ -370,12 +527,17 @@
                     text: 'Valoraciones'
                 }),
                 summary,
+                ratingControl,
                 list
             );
         } catch (error) {
             console.error('Error al cargar las valoraciones:', error);
 
             ratingsContainer.replaceChildren(
+                el('h3', {
+                    className: 'detail-section-title',
+                    text: 'Valoraciones'
+                }),
                 el('p', {
                     className: 'detail-state',
                     text: 'No se pudieron cargar las valoraciones.'
@@ -639,28 +801,40 @@
     }
 
 
+    function openRegisterModal() {
+        els.authHeading.textContent = 'Crear cuenta';
+        els.registerForm.hidden = false;
+        els.loginForm.hidden = true;
+        els.authStatus.textContent = '';
+        els.registerForm.reset();
+        if (!els.authDialog.open) els.authDialog.showModal();
+    }
+
+    function openLoginModal(prefillUsername = '') {
+        els.authHeading.textContent = 'Iniciar sesión';
+        els.registerForm.hidden = true;
+        els.loginForm.hidden = false;
+        els.authStatus.textContent = '';
+        els.loginStatus.textContent = '';
+        els.loginForm.reset();
+        if (prefillUsername) {
+            els.loginUsername.value = prefillUsername;
+        }
+        if (!els.authDialog.open) els.authDialog.showModal();
+    }
+
     function setupAuth() {
-        els.registerButton.addEventListener('click', () => {
-            els.authHeading.textContent = 'Crear cuenta';
-            els.registerForm.hidden = false;
-            els.loginForm.hidden = true;
-            els.authStatus.textContent = '';
-            els.registerForm.reset();
-            els.authDialog.showModal();
-        });
+        els.registerButton.addEventListener('click', () => openRegisterModal());
+        els.loginButton.addEventListener('click', () => openLoginModal());
 
-        els.loginButton.addEventListener('click', () => {
-            els.authHeading.textContent = 'Iniciar sesión';
+        if (els.switchToLogin) {
+            els.switchToLogin.addEventListener('click', () => openLoginModal());
+        }
+        if (els.switchToRegister) {
+            els.switchToRegister.addEventListener('click', () => openRegisterModal());
+        }
 
-            els.registerForm.hidden = true;
-            els.loginForm.hidden = false;
-
-            els.authStatus.textContent = '';
-            els.loginStatus.textContent = '';
-
-            els.loginForm.reset();
-            els.authDialog.showModal();
-        });
+        window.addEventListener('catalog:open-login', () => openLoginModal());
 
         els.authClose.addEventListener('click', () => {
             els.authDialog.close();
@@ -703,16 +877,30 @@
                 if (!response.ok) {
                     const error = await response.json().catch(() => null);
                     throw new Error(
-                        error?.message || 'No se pudo crear la cuenta.'
+                        error?.detail || error?.message || 'No se pudo crear la cuenta.'
                     );
                 }
 
                 const user = await response.json();
 
-                els.authStatus.textContent =
-                    `¡Cuenta creada correctamente, ${user.username}!`;
+                // Iniciar sesión automáticamente tras el registro para mejor experiencia
+                const loginResp = await fetch('/api/users/login', {
+                    method: 'POST',
+                    headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ username, password })
+                });
 
-                els.registerForm.reset();
+                if (loginResp.ok) {
+                    const loggedUser = await loginResp.json();
+                    renderAccount(loggedUser);
+                    els.registerForm.reset();
+                    els.authDialog.close();
+                } else {
+                    els.registerForm.reset();
+                    openLoginModal(user.username);
+                    els.loginStatus.textContent =
+                        `Cuenta «${user.username}» creada. Inicia sesión para continuar.`;
+                }
 
             } catch (error) {
                 els.authStatus.textContent = error.message;
@@ -746,7 +934,7 @@
                     const error = await response.json().catch(() => null);
 
                     throw new Error(
-                        error?.message || 'Usuario o contraseña incorrectos.'
+                        error?.detail || error?.message || 'Usuario o contraseña incorrectos.'
                     );
                 }
 
@@ -787,23 +975,85 @@
     }
 
 
-    /* ---------- Carga de datos ---------- */
+    /* ---------- Filtros y carga de Mi catálogo ---------- */
     let latestRequest = 0;
+    let catalogDebounce = null;
 
-    async function load() {
+    function buildCatalogUrl() {
+        const params = new URLSearchParams();
+        if (state.catalogQuery.trim()) params.set('q', state.catalogQuery.trim());
+        if (state.catalogFormat) params.set('format', state.catalogFormat);
+        if (state.catalogStatus) params.set('status', state.catalogStatus);
+        const qs = params.toString();
+        return qs ? `${API_URL}?${qs}` : API_URL;
+    }
+
+    function clearCatalogFilters() {
+        state.catalogQuery = '';
+        state.catalogFormat = '';
+        state.catalogStatus = '';
+        if (els.catalogQuery) els.catalogQuery.value = '';
+        if (els.catalogFormat) els.catalogFormat.value = '';
+        if (els.catalogStatus) els.catalogStatus.value = '';
+        updateClearFiltersButton();
+        void load(false);
+    }
+
+    function setupCatalogFilters() {
+        if (!els.catalogFilterForm) return;
+
+        els.catalogFilterForm.addEventListener('submit', event => {
+            event.preventDefault();
+            clearTimeout(catalogDebounce);
+            state.catalogQuery = els.catalogQuery.value;
+            void load(false);
+        });
+
+        els.catalogQuery.addEventListener('input', () => {
+            state.catalogQuery = els.catalogQuery.value;
+            updateClearFiltersButton();
+            clearTimeout(catalogDebounce);
+            catalogDebounce = setTimeout(() => void load(false), 250);
+        });
+
+        els.catalogFormat.addEventListener('change', () => {
+            state.catalogFormat = els.catalogFormat.value;
+            updateClearFiltersButton();
+            void load(false);
+        });
+
+        els.catalogStatus.addEventListener('change', () => {
+            state.catalogStatus = els.catalogStatus.value;
+            updateClearFiltersButton();
+            void load(false);
+        });
+
+        els.catalogClear.addEventListener('click', clearCatalogFilters);
+
+        window.addEventListener('catalog:imported', event => {
+            void load(false);
+            if (event.detail?.id) {
+                const section = document.getElementById('mi-catalogo');
+                if (section) section.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+    }
+
+    async function load(withMinDelay = true) {
         const requestId = ++latestRequest;
 
         showSkeletons();
 
         try {
-            const [response] = await Promise.all([
-                fetch(API_URL, {
+            const tasks = [
+                fetch(buildCatalogUrl(), {
                     headers: { Accept: 'application/json' }
-                }),
-                new Promise(resolve =>
-                    setTimeout(resolve, MIN_SKELETON_MS)
-                )
-            ]);
+                })
+            ];
+            if (withMinDelay) {
+                tasks.push(new Promise(resolve => setTimeout(resolve, MIN_SKELETON_MS)));
+            }
+            const [response] = await Promise.all(tasks);
 
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
@@ -826,6 +1076,7 @@
     }
     setupDetail();
     setupAuth();
+    setupCatalogFilters();
 
     loadCurrentUser();
     load();

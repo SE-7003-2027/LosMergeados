@@ -108,9 +108,54 @@
             <button id="history-more" class="btn btn-secondary" type="button" hidden>Ver búsquedas anteriores</button>
         </section>
 
-        <h2 class="group-title discovery-catalog-title">Mi catálogo</h2>
-        <p class="summary" id="summary" role="status" aria-live="polite"></p>
-        <div id="content" aria-busy="true"></div>
+        <section id="mi-catalogo" class="catalog-section" aria-labelledby="catalog-heading">
+            <div class="catalog-header">
+                <div>
+                    <h2 id="catalog-heading" class="group-title discovery-catalog-title">Mi catálogo</h2>
+                    <p class="summary" id="summary" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+
+            <form id="catalog-filter-form" class="catalog-toolbar" aria-label="Filtrar obras guardadas">
+                <label class="field field-search">
+                    <span class="field-label">Buscar en mi catálogo</span>
+                    <input
+                        id="catalog-query"
+                        type="search"
+                        placeholder="Filtrar por título, autor o género…"
+                        autocomplete="off"
+                        maxlength="120"
+                    >
+                </label>
+
+                <label class="field">
+                    <span class="field-label">Formato</span>
+                    <select id="catalog-format">
+                        <option value="">Todos</option>
+                        <option value="BOOK">Libro</option>
+                        <option value="COMIC">Cómic</option>
+                        <option value="MANGA">Manga</option>
+                    </select>
+                </label>
+
+                <label class="field">
+                    <span class="field-label">Estatus</span>
+                    <select id="catalog-status">
+                        <option value="">Todos</option>
+                        <option value="ONGOING">En publicación</option>
+                        <option value="COMPLETED">Finalizado</option>
+                        <option value="HIATUS">En pausa</option>
+                        <option value="CANCELLED">Cancelado</option>
+                    </select>
+                </label>
+
+                <button type="button" class="btn btn-secondary" id="catalog-clear" hidden>
+                    Limpiar filtros
+                </button>
+            </form>
+
+            <div id="content" aria-busy="true"></div>
+        </section>
     </main>
 
     <dialog id="detail" class="detail" aria-labelledby="detail-heading">
@@ -182,6 +227,11 @@
             <button type="submit" class="btn" id="register-submit">
                 Crear cuenta
             </button>
+
+            <p class="auth-switch">
+                ¿Ya tienes cuenta?
+                <button type="button" class="link-button" id="switch-to-login">Inicia sesión</button>
+            </p>
         </form>
 
 
@@ -214,6 +264,11 @@
             <button type="submit" class="btn" id="login-submit">
                 Iniciar sesión
             </button>
+
+            <p class="auth-switch">
+                ¿Aún no tienes cuenta?
+                <button type="button" class="link-button" id="switch-to-register">Crear cuenta</button>
+            </p>
         </form>
 
     </dialog>
