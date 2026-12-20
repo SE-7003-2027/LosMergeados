@@ -62,8 +62,8 @@ class RatingServiceTest {
         when(bookRepository.findById(1L))
                 .thenReturn(Optional.of(book));
 
-        when(ratingRepository.existsByUserIdAndBookId(1L, 1L))
-                .thenReturn(false);
+        when(ratingRepository.findByUserIdAndBookId(1L, 1L))
+                .thenReturn(Optional.empty());
 
         when(ratingRepository.save(any(RatingEntity.class)))
                 .thenAnswer(invocation -> {
@@ -141,7 +141,10 @@ class RatingServiceTest {
     }
 
     @Test
-    void crearValoracion_duplicada_debeLanzarExcepcion() {
+    void crearValoracion_existente_debeActualizarPuntuacionSinDuplicar() {
+
+        when(user.getId()).thenReturn(1L);
+        when(book.getId()).thenReturn(1L);
 
         when(userRepository.findById(1L))
                 .thenReturn(Optional.of(user));
@@ -149,14 +152,27 @@ class RatingServiceTest {
         when(bookRepository.findById(1L))
                 .thenReturn(Optional.of(book));
 
-        when(ratingRepository.existsByUserIdAndBookId(1L, 1L))
-                .thenReturn(true);
+        RatingEntity existing = new RatingEntity(user, book, 6) {
+            @Override
+            public Long getId() {
+                return 7L;
+            }
+        };
 
-        assertThatThrownBy(() -> ratingService.create(1L, 1L, 9))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("El usuario ya ha valorado este libro.");
+        when(ratingRepository.findByUserIdAndBookId(1L, 1L))
+                .thenReturn(Optional.of(existing));
 
-        verify(ratingRepository, never()).save(any());
+        when(ratingRepository.save(existing))
+                .thenReturn(existing);
+
+        Rating result = ratingService.create(1L, 1L, 9);
+
+        assertThat(result.id()).isEqualTo(7L);
+        assertThat(result.userId()).isEqualTo(1L);
+        assertThat(result.bookId()).isEqualTo(1L);
+        assertThat(result.score()).isEqualTo(9);
+
+        verify(ratingRepository).save(existing);
     }
 
     @Test

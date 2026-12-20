@@ -136,7 +136,11 @@ body {
     letter-spacing: .05em;
 }
 
-input[type="search"], select {
+input[type="search"],
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select {
     width: 100%;
     padding: 10px 12px;
     font: inherit;
@@ -144,11 +148,19 @@ input[type="search"], select {
     background: var(--surface-alt);
     border: 1px solid var(--border);
     border-radius: 10px;
+    transition: border-color .15s, box-shadow .15s;
 }
 
-input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .btn:focus-visible {
+input[type="search"]:focus-visible,
+input[type="text"]:focus-visible,
+input[type="email"]:focus-visible,
+input[type="password"]:focus-visible,
+select:focus-visible,
+.chip:focus-visible,
+.btn:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
     outline-offset: 1px;
+    border-color: var(--primary);
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -311,7 +323,9 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 /* ---------- Detalle de una obra ---------- */
 
 .detail {
-    width: min(520px, 100% - 32px);
+    width: min(560px, 100% - 32px);
+    max-height: min(88vh, 860px);
+    overflow-y: auto;
     padding: 20px 24px 24px;
     color: var(--text);
     background: var(--surface);
@@ -319,6 +333,14 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
     border-top: 6px solid var(--card-color, var(--primary));
     border-radius: var(--radius);
     box-shadow: var(--shadow);
+}
+
+#explore-detail {
+    width: min(740px, 100% - 32px);
+}
+
+#auth-dialog {
+    width: min(440px, 100% - 32px);
 }
 
 .detail::backdrop { background: rgba(22, 24, 29, .55); }
@@ -588,7 +610,7 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 }
 
 .rating-summary span {
-    color: var(--muted);
+    color: var(--text-muted);
     font-size: 0.9rem;
 }
 
@@ -612,7 +634,7 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 }
 
 .rating-item span {
-    color: var(--muted);
+    color: var(--text-muted);
     font-size: 0.9rem;
 }
 
@@ -658,7 +680,7 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 }
 
 .recommendation-meta {
-    color: var(--muted);
+    color: var(--text-muted);
     font-size: 0.9rem;
     text-align: right;
 }
@@ -694,14 +716,248 @@ input[type="search"]:focus-visible, select:focus-visible, .chip:focus-visible, .
 
 .account-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
+}
+
+#account-user {
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+}
+
+.hero .btn-secondary {
+    background: rgba(255, 255, 255, 0.95);
+    color: #1f4f52;
+    border-color: transparent;
+    text-decoration: none;
+}
+
+.hero .btn-secondary:hover {
+    background: #ffffff;
+}
+
+.hero #register-button {
+    background: rgba(18, 35, 38, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.hero #register-button:hover {
+    background: rgba(18, 35, 38, 0.48);
 }
 
 .btn-secondary {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
+    text-decoration: none;
+}
+
+.btn-secondary:hover {
+    background: var(--surface-alt);
+    border-color: var(--primary);
+}
+
+.link-button {
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.link-button:hover {
+    color: var(--primary-dark);
+}
+
+/* ---------- Formularios de cuenta ---------- */
+
+.auth-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.auth-form[hidden] {
+    display: none;
+}
+
+.auth-form .external-status {
+    margin: 0;
+    min-height: 0;
+}
+
+.auth-form .btn {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.auth-switch {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* ---------- Barra de Mi catálogo ---------- */
+
+.catalog-section {
+    margin-top: 32px;
+}
+
+.catalog-header .summary {
+    margin: 6px 0 12px;
+}
+
+.catalog-toolbar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 22px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+@media (max-width: 760px) {
+    .catalog-toolbar {
+        grid-template-columns: 1fr 1fr;
+    }
+    .catalog-toolbar .field-search,
+    .catalog-toolbar #catalog-clear {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 480px) {
+    .catalog-toolbar {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Selector interactivo de valoraciones ---------- */
+
+.rating-form-box {
+    margin: 0 0 1rem;
+    padding: 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.rating-feedback {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.rating-picker {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 460px) {
+    .rating-picker {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.score-pill {
+    padding: 8px 0;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s, transform .1s;
+}
+
+.score-pill:hover {
+    border-color: var(--primary);
+}
+
+.score-pill.is-selected {
+    color: #fff;
+    background: var(--primary);
+    border-color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.rating-item.is-own {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
+.rating-item.is-own span {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.rating-auth-hint {
+    margin: 0 0 1rem;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+}
+
+/* ---------- Guardar en Mi catálogo desde Explorar ---------- */
+
+.catalog-import-box {
+    margin: 16px 0 20px;
+    padding: 16px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.catalog-import-box h3 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+}
+
+.catalog-import-box > p {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.catalog-import-box .import-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.catalog-import-box .import-controls select {
+    background: var(--surface);
+}
+
+.catalog-import-box .external-status:empty {
+    display: none;
+}
+
+@media (max-width: 580px) {
+    .catalog-import-box .import-controls {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 600px) {
