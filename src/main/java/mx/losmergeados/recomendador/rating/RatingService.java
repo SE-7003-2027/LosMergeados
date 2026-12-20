@@ -48,17 +48,13 @@ public class RatingService {
                         "No existe el libro indicado."
                 ));
 
-        if (ratingRepository.existsByUserIdAndBookId(userId, bookId)) {
-            throw new IllegalArgumentException(
-                    "El usuario ya ha valorado este libro."
-            );
-        }
-
-        RatingEntity rating = new RatingEntity(
-                user,
-                book,
-                score
-        );
+        RatingEntity rating = ratingRepository
+                .findByUserIdAndBookId(userId, bookId)
+                .map(existing -> {
+                    existing.setScore(score);
+                    return existing;
+                })
+                .orElseGet(() -> new RatingEntity(user, book, score));
 
         RatingEntity saved = ratingRepository.save(rating);
 
