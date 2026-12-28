@@ -22,9 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import static mx.losmergeados.recomendador.discovery.DiscoveryModels.*;
 
-/** Recorre API, migraciones y separación entre cuentas con respuestas externas deterministas. */
+/**
+ * Recorre API, migraciones y separación entre cuentas con respuestas externas deterministas.
+ *
+ * StoreSearchService consulta cada tienda en otro hilo. La transacción de la prueba no se confirma,
+ * así que esos hilos no verían la obra descubierta con READ_COMMITTED; en producción la búsqueda
+ * y la consulta de tiendas son peticiones separadas y la obra ya está confirmada.
+ */
 @SpringBootTest(properties={
     "spring.datasource.url=jdbc:h2:mem:explore_flow;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+    "spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_UNCOMMITTED",
     "spring.flyway.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"
 })
 @AutoConfigureMockMvc
