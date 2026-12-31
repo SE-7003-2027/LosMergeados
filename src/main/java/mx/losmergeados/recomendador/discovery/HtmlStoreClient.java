@@ -39,20 +39,24 @@ public abstract class HtmlStoreClient implements StoreClient {
     protected abstract String searchUrl(String query);
     protected abstract List<String> candidateLinks(String html, String query);
     protected abstract String scopeNotice();
+    /** Permite a cada tienda descartar productos ajenos antes de mostrarlos. */
+    protected boolean acceptsProduct(Offer offer, String workTitle) { return true; }
+    protected int candidateLimit() { return 1; }
+    protected String cacheVersion() { return "v2"; }
 
     @Override public Offers find(String workId, String rawIsbn) {
         Work work = discovery.work(workId);
         String isbn = Isbn.canonical(rawIsbn);
         if (rawIsbn != null && !rawIsbn.isBlank() && isbn.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El ISBN no tiene un dígito de control válido");
-        String key = "store-v1:" + name().toLowerCase(Locale.ROOT).replace(' ', '-') + ":" + workId + ":" + isbn;
+        String key = "store-" + cacheVersion() + ":" + name().toLowerCase(Locale.ROOT).replace(' ', '-') + ":" + workId + ":" + isbn;
         var cached = store.get(key, ttl);
         if (cached.isPresent()) return fromCache(cached.get(), List.of());
         try {
             String query = isbn.isBlank() ? work.title() : isbn;
-            List<Offer> offers = fetchCandidates(query, isbn);
+            List<Offer> offers = fetchCandidates(query, isbn, work.title());
             boolean fallback = offers.isEmpty() && !isbn.isBlank();
-            if (fallback) offers = fetchCandidates(work.title(), "");
+            if (fallback) offers = fetchCandidates(work.title(), "", work.title());
             List<String> notices = new ArrayList<>();
             notices.add(scopeNotice());
             notices.add("La existencia corresponde a la información publicada por la tienda al consultar; confirma antes de ir.");
@@ -68,16 +72,35 @@ public abstract class HtmlStoreClient implements StoreClient {
         }
     }
 
-    private List<Offer> fetchCandidates(String query, String requestedIsbn) {
+    private List<Offer> fetchCandidates(String query, String requestedIsbn, String workTitle) {
         List<String> urls = candidateLinks(http.get(searchUrl(query)), query);
         List<Offer> offers = new ArrayList<>();
-        for (String url : urls.stream().limit(1).toList()) {
+        for (String url : urls.stream().limit(candidateLimit()).toList()) {
             try {
                 Offer offer = parseProduct(http.get(url), url, requestedIsbn, base(), mapper);
-                if (requestedIsbn.isBlank() || offer.match().equals("ISBN_CONFIRMED")) offers.add(offer);
+                if (!acceptsProduct(offer, workTitle)) continue;
+                if (requestedIsbn.isBlank()) {
+                    if (!offer.isbn().isBlank() || plausibleTitle(query, offer.title())) offers.add(offer);
+                } else if (offer.match().equals("ISBN_CONFIRMED")) offers.add(offer);
+                if (!offers.isEmpty()) break;
             } catch (SourceHttp.SourceUnavailable ignored) { /* Una ficha caída no invalida las otras tiendas. */ }
         }
         return offers;
+    }
+
+    /** Descarta mercancía que solo menciona el título cuando no aporta ISBN. */
+    static boolean plausibleTitle(String workTitle, String productTitle) {
+        String wanted = comparableTitle(workTitle), found = comparableTitle(productTitle);
+        return !wanted.isBlank() && (found.equals(wanted) || found.startsWith(wanted + " "));
+    }
+
+    private static String comparableTitle(String title) {
+        if (title == null) return "";
+        String text = DiscoveryService.normalize(title).trim();
+        text = text.replaceFirst(",\\s*(el|la|los|las|the)$", "");
+        text = text.replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return text.replaceFirst("^(libro|comic|manga)\\s+", "")
+                .replaceFirst("^(el|la|los|las|the)\\s+", "");
     }
 
     private Offers fromCache(DiscoveryStore.Snapshot snapshot, List<String> warning) {
