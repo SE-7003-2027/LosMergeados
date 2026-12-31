@@ -45,6 +45,20 @@ Una consulta local con caché a `/api/explore?q=El%20Principito` devolvió doce 
 - El buscador de la tienda requiere `tipoBus=full`. Sin ese parámetro devolvía un listado general. El adaptador corregido usa el parámetro publicado por la tienda y selecciona enlaces de títulos pertinentes; la prueba de regresión cubre los destacados ajenos.
 - El lanzador por jar evita el fallo de classpath del plugin `spring-boot:run` en la ruta Windows con acentos.
 
+# Recorrido de disponibilidad para #32
+
+El 31 de diciembre de 2026 se abrió la demo de la rama en un navegador con H2 local. Se buscó cada obra, se abrió su ficha y se consultó el ISBN indicado. Las respuestas comerciales son observaciones de esa ejecución.
+
+| Caso | ISBN consultado | Resultado observado |
+|---|---|---|
+| Libro, El Principito | `9786077245926` | El Péndulo y Gandhi mostraron coincidencia por ISBN. El Péndulo informó pasta dura, disponibilidad en línea y estados por sucursal. La ficha de Gandhi dejó el formato por confirmar. |
+| Cómic, Mafalda de Quino | `9789687723402` | El Péndulo mostró otras ediciones con ISBN distintos. La interfaz las marcó como diferentes y mostró sus enlaces y sucursales. Tras ajustar el filtro de títulos, Liverpool dejó de presentar un pijama como candidato. |
+| Manga, Naruto 01 | `9788416401932` | Se abrió el tomo de Open Library y se consultaron las tiendas. No se obtuvo una coincidencia verificable en esa ejecución. La interfaz indicó falta de información o fallo de la fuente. |
+
+La interfaz presenta en español los formatos reconocidos y distingue los digitales de los físicos. Los formatos desconocidos se conservan como los publica la fuente. Una copia marcada `STALE` muestra una advertencia de antigüedad junto a su fecha. La prueba automatizada cubre el descarte de títulos ajenos cuando falta ISBN.
+
+Queda pendiente observar una oferta digital real y una opción de retiro confirmada para completar la evidencia de esos casos. Tampoco se observó una coincidencia comercial confirmada para el tomo de Naruto. Las pruebas con respuestas controladas complementan las consultas reales cuando la fuente no responde.
+
 # Límites conocidos
 
 La consulta comercial intenta seis tiendas: El Péndulo, Gandhi, Liverpool, Sanborns, Porrúa y Panini. En el recorrido del 16 de diciembre se buscaron doce resultados de El Principito y se consultó el ISBN `9788418797453`: Gandhi mostró una ficha con ese ISBN; El Péndulo mostró otras ediciones con ISBN distintos y estados de sus sucursales; Liverpool devolvió una ficha candidata sin ISBN confirmado; Sanborns no respondió; Porrúa y Panini no devolvieron una ficha verificable. El error de JavaScript que impedía presentar las respuestas se corrigió antes de repetir el recorrido. Un error o resultado vacío de una tienda no significa que el título esté agotado. Open Library cubre libros, cómics y manga con calidad variable; puede contener obras duplicadas bajo claves diferentes y metadatos incompletos. Solo se deduplica por identidad conocida, sin fusionar automáticamente traducciones o tomos ambiguos. No se deducen direcciones ni se solicita geolocalización.
