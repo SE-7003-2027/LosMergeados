@@ -45,7 +45,7 @@ public abstract class HtmlStoreClient implements StoreClient {
         String isbn = Isbn.canonical(rawIsbn);
         if (rawIsbn != null && !rawIsbn.isBlank() && isbn.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El ISBN no tiene un dígito de control válido");
-        String key = "store-v1:" + name().toLowerCase(Locale.ROOT).replace(' ', '-') + ":" + workId + ":" + isbn;
+        String key = "store-v2:" + name().toLowerCase(Locale.ROOT).replace(' ', '-') + ":" + workId + ":" + isbn;
         var cached = store.get(key, ttl);
         if (cached.isPresent()) return fromCache(cached.get(), List.of());
         try {
@@ -74,10 +74,27 @@ public abstract class HtmlStoreClient implements StoreClient {
         for (String url : urls.stream().limit(1).toList()) {
             try {
                 Offer offer = parseProduct(http.get(url), url, requestedIsbn, base(), mapper);
-                if (requestedIsbn.isBlank() || offer.match().equals("ISBN_CONFIRMED")) offers.add(offer);
+                if (requestedIsbn.isBlank()) {
+                    if (!offer.isbn().isBlank() || plausibleTitle(query, offer.title())) offers.add(offer);
+                } else if (offer.match().equals("ISBN_CONFIRMED")) offers.add(offer);
             } catch (SourceHttp.SourceUnavailable ignored) { /* Una ficha caída no invalida las otras tiendas. */ }
         }
         return offers;
+    }
+
+    /** Descarta mercancía que solo menciona el título cuando no aporta ISBN. */
+    static boolean plausibleTitle(String workTitle, String productTitle) {
+        String wanted = comparableTitle(workTitle), found = comparableTitle(productTitle);
+        return !wanted.isBlank() && (found.equals(wanted) || found.startsWith(wanted + " "));
+    }
+
+    private static String comparableTitle(String title) {
+        if (title == null) return "";
+        String text = DiscoveryService.normalize(title).trim();
+        text = text.replaceFirst(",\\s*(el|la|los|las|the)$", "");
+        text = text.replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return text.replaceFirst("^(libro|comic|manga)\\s+", "")
+                .replaceFirst("^(el|la|los|las|the)\\s+", "");
     }
 
     private Offers fromCache(DiscoveryStore.Snapshot snapshot, List<String> warning) {

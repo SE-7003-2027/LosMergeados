@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class BibliographicRulesTest {
+    @Test void titleFallbackRejectsUnrelatedMerchandise() {
+        assertFalse(HtmlStoreClient.plausibleTitle("Mafalda", "Conjunto pijama Mafalda para mujer"));
+        assertTrue(HtmlStoreClient.plausibleTitle("El Principito", "Principito, El"));
+        assertTrue(HtmlStoreClient.plausibleTitle("Mafalda", "Libro Mafalda, edición especial"));
+        assertFalse(HtmlStoreClient.plausibleTitle("Naruto 01", "Naruto 02"));
+    }
     @Test void validatesControlDigitsAndEquivalence() {
         assertEquals("9780156012195",Isbn.canonical("0-15-601219-7"));
         assertEquals("9786073857444",Isbn.canonical("978-607-38-5744-4"));

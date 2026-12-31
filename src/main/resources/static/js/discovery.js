@@ -36,6 +36,19 @@
     const text = await response.text(); return text ? JSON.parse(text) : null;
   }
   function timestamp(at) { return at ? new Date(at).toLocaleString('es-MX') : 'sin consulta confirmada'; }
+  function formatLabel(value) {
+    const raw = (value || '').trim();
+    const key = raw.toLowerCase().replace(/[\s_-]+/g,'');
+    const labels = {
+      hardcover:'Pasta dura · físico', hardback:'Pasta dura · físico',
+      paperback:'Pasta blanda · físico', pocketbook:'Bolsillo · físico',
+      pastadura:'Pasta dura · físico', pastablanda:'Pasta blanda · físico',
+      tapadura:'Tapa dura · físico', tapablanda:'Tapa blanda · físico',
+      ebook:'Libro electrónico · digital', kindle:'Kindle · digital',
+      epub:'EPUB · digital', pdf:'PDF · digital', digital:'Digital'
+    };
+    return labels[key] || raw || 'Formato por confirmar';
+  }
   function notices(target, messages) { for (const message of [...new Set(messages || [])]) target.append(node('p',message,'notice')); }
 
   function card(work, reasons) {
@@ -235,7 +248,7 @@
       notices(target,result.notices);
       const languages = {spa:'Español',eng:'Inglés',fre:'Francés',jpn:'Japonés'};
       for (const e of [...result.items].sort((a,b) => Number(b.languages.includes('spa')) - Number(a.languages.includes('spa')))) {
-        const box = node('article',null,'edition'); box.append(node('strong',e.title),node('p',`${e.publishers.join(', ') || 'Editorial por confirmar'} · ${e.published || 'Fecha por confirmar'}`),node('p',`${e.format} · ${e.languages.map(l => languages[l] || l).join(', ') || 'Idioma por confirmar'}`));
+        const box = node('article',null,'edition'); box.append(node('strong',e.title),node('p',`${e.publishers.join(', ') || 'Editorial por confirmar'} · ${e.published || 'Fecha por confirmar'}`),node('p',`${formatLabel(e.format)} · ${e.languages.map(l => languages[l] || l).join(', ') || 'Idioma por confirmar'}`));
         box.append(link('Ficha de esta edición ↗',e.sourceUrl));
         if (!e.isbns.length) box.append(node('p','Esta edición no aporta un ISBN válido.'));
         for (const isbn of e.isbns.slice(0,3)) box.append(offerTrigger(button('Consultar ' + isbn,() => { const input = $('detail').querySelector('.isbn-form input'); input.value = isbn; loadOffers(id,isbn,request); })));
@@ -264,12 +277,13 @@
       for (const store of result.stores) {
         const section = node('section',null,'store-result');
         section.append(node('h4',store.source),node('p',`${store.cached ? 'Copia guardada' : 'Consulta'}: ${timestamp(store.observedAt)}`));
+        if (store.status === 'STALE') section.append(node('p','Copia anterior. La disponibilidad y las sucursales pueden haber cambiado; confirma en la tienda.','notice'));
         notices(section,store.notices);
         if (!store.items.length) section.append(node('p',store.status === 'SOURCE_UNAVAILABLE'
           ? 'No pudimos consultar esta tienda; no significa que el libro esté agotado.'
           : 'No encontramos una ficha verificable. No significa que el libro esté agotado.'));
         for (const offer of store.items) {
-          const box = node('article',null,'offer'); box.append(node('strong',offer.title),node('p',matchNames[offer.match],'tag'),node('p',`ISBN: ${offer.isbn || 'por confirmar'} · ${offer.format}`),node('p',stockNames[offer.status] || 'Disponibilidad por confirmar'));
+          const box = node('article',null,'offer'); box.append(node('strong',offer.title),node('p',matchNames[offer.match],'tag'),node('p',`ISBN: ${offer.isbn || 'por confirmar'} · ${formatLabel(offer.format)}`),node('p',stockNames[offer.status] || 'Disponibilidad por confirmar'));
           if (offer.price) box.append(node('p',`Precio publicado: ${offer.price} ${offer.currency}`));
           box.append(link(`Abrir ficha en ${store.source} ↗`,offer.url));
           if (offer.branches.length) {
