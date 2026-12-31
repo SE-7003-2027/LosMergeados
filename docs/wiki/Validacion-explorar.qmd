@@ -59,6 +59,8 @@ La interfaz presenta en español los formatos reconocidos y distingue los digita
 
 Liverpool puede mezclar libros con figuras y ropa al buscar un ISBN. El adaptador descarta mercancía reconocible, exige señales bibliográficas y revisa hasta tres fichas. Una prueba con respuestas controladas coloca una figura antes del manga y comprueba que se selecciona el libro con el ISBN solicitado. Si no hay evidencia suficiente, se informa que no hay una ficha verificable.
 
+En una consulta de la rama el 31 de diciembre a las 15:16, Liverpool devolvió «Libro El principito de Antoine De Saint-Exupéry» para la búsqueda de `9786077245926`. La ficha no publicó un ISBN verificable y quedó como edición por confirmar, sin existencias confirmadas.
+
 Queda pendiente observar una oferta digital real y una opción de retiro confirmada para completar la evidencia de esos casos. Tampoco se observó una coincidencia comercial confirmada para el tomo de Naruto. Las pruebas con respuestas controladas complementan las consultas reales cuando la fuente no responde.
 
 # Límites conocidos
