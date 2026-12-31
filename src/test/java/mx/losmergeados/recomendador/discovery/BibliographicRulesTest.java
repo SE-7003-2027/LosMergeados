@@ -1,6 +1,7 @@
 package mx.losmergeados.recomendador.discovery;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 import static mx.losmergeados.recomendador.discovery.DiscoveryModels.*;
 import java.time.Instant;
 import java.util.*;
@@ -8,6 +9,41 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class BibliographicRulesTest {
+    @Test void liverpoolSkipsFigureAndContinuesToTheBook() {
+        var http = mock(SourceHttp.class);
+        var discovery = mock(DiscoveryService.class);
+        var store = mock(DiscoveryStore.class);
+        when(discovery.work("OL1W")).thenReturn(new Work("OL1W", "Naruto 01", List.of(), List.of(), "MANGA", null, null, "test"));
+        when(http.get(anyString())).thenAnswer(call -> {
+            String url = call.getArgument(0);
+            if (url.contains("/tienda?s=")) return """
+                <a href="/tienda/pdp/figura-naruto/1">Figura Naruto</a>
+                <a href="/tienda/pdp/manga-naruto/2">Manga Naruto 01</a>
+                """;
+            if (url.endsWith("/1")) return """
+                <script type="application/ld+json">{"@type":"Product","name":"Figura de acción Naruto 01","isbn":"9788416401932"}</script>
+                """;
+            if (url.endsWith("/2")) return """
+                <script type="application/ld+json">{"@type":"Book","name":"Manga Naruto 01","isbn":"9788416401932"}</script>
+                """;
+            throw new AssertionError(url);
+        });
+        var result = new LiverpoolClient(http, store, new ObjectMapper().findAndRegisterModules(), discovery).find("OL1W", "9788416401932");
+        assertEquals(1, result.items().size(), () -> result + " calls=" + mockingDetails(http).getInvocations());
+        assertEquals("Manga Naruto 01", result.items().getFirst().title());
+        assertEquals("ISBN_CONFIRMED", result.items().getFirst().match());
+    }
+    @Test void liverpoolRequiresLiteraryEvidenceEvenWhenTheNameMatches() {
+        assertFalse(LiverpoolClient.isLiteraryCandidate(product("Figura de acción Naruto", "9788416401932"), "Naruto"));
+        assertFalse(LiverpoolClient.isLiteraryCandidate(product("Naruto figura de acción", ""), "Naruto"));
+        assertFalse(LiverpoolClient.isLiteraryCandidate(product("Conjunto pijama Mafalda para mujer", ""), "Mafalda"));
+        assertFalse(LiverpoolClient.isLiteraryCandidate(product("Mafalda", ""), "Mafalda"));
+        assertTrue(LiverpoolClient.isLiteraryCandidate(product("Libro Mafalda", ""), "Mafalda"));
+        assertTrue(LiverpoolClient.isLiteraryCandidate(product("Naruto 01", "9788416401932"), "Naruto 01"));
+    }
+    private Offer product(String title, String isbn) {
+        return new Offer(title, isbn, "EDITION_UNCONFIRMED", "Formato por confirmar", "UNCONFIRMED", "", "", "", List.of());
+    }
     @Test void titleFallbackRejectsUnrelatedMerchandise() {
         assertFalse(HtmlStoreClient.plausibleTitle("Mafalda", "Conjunto pijama Mafalda para mujer"));
         assertTrue(HtmlStoreClient.plausibleTitle("El Principito", "Principito, El"));
